@@ -55,7 +55,7 @@ public final class GroqActionsTest {
                         .getJSONObject("properties")
                         .getJSONObject("decision")
                         .getJSONArray("anyOf");
-        check(variants.length() == 2, "only supported options");
+        check(variants.length() == 3, "only supported options");
         String add =
                 "{\"decision\":{\"action\":\"shopping.add\",\"items\":[\" oat milk \",\"2"
                         + " bananas\",\"OAT MILK\"]}}";

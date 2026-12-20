@@ -1,6 +1,6 @@
 # WristSpan
 
-WristSpan is an unofficial Android companion for COROS watches. It captures voice recordings, adds shopping items from voice, can stop the COROS app from answering the watch's voice button, and syncs Do Not Disturb on supported devices. It runs alongside the COROS app and is not affiliated with or endorsed by COROS.
+WristSpan is an unofficial Android companion for COROS watches. It captures voice recordings, adds shopping items from voice, can stop the COROS app from answering the watch's voice button and start watch timers by voice, and syncs Do Not Disturb on supported devices. It runs alongside the COROS app and is not affiliated with or endorsed by COROS.
 
 WristSpan is in **beta**. It has been tested on a COROS APEX 4 with a Pixel phone. Please [report problems](https://github.com/diode02/wristspan/issues), including your watch model and Android version.
 
@@ -26,6 +26,8 @@ If the watch disconnects, WristSpan retries while Bluetooth is on. **Disconnect*
 COROS also hears the watch's voice button. When it doesn't understand a command, such as a shopping request, the watch shows "Sorry, try again" and starts listening again. **Voice takeover** stops this. When you start speaking, WristSpan closes the COROS app for that moment, and Android reopens COROS a few seconds later, so the watch stays connected to it.
 
 Voice takeover needs [Shizuku](https://shizuku.rikka.app/), a free app that lets WristSpan close COROS without root. To set it up, open the gear, then **Watch & modes**, and turn on **Take over watch voice**. WristSpan then shows the next step: install Shizuku, start it, and allow WristSpan.
+
+With voice takeover on, press the watch's digital dial when you finish speaking. WristSpan also starts the watch's own **timer**: say "Set a timer for 10 minutes" or "Timer one hour thirty", press the dial, and the watch shows its timer. Timers can run from 1 second to just under 24 hours.
 
 Shizuku has to be started again after every phone restart. If voice takeover is on but can't work, WristSpan shows a notification; tap it to fix the setup. Until then, recordings still work, but COROS may ask you to try again. Voice takeover is off by default.
 

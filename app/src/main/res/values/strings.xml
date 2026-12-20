@@ -19,6 +19,8 @@
     <string name="watch_connecting">Connecting alongside COROS…</string>
     <string name="watch_discovering">Finding watch services…</string>
     <string name="watch_connected">Connected · press the watch voice button</string>
+    <!-- Shown on the watch under its own "Listening" label while recording. Keep it short. -->
+    <string name="watch_voice_finish_hint">Press the dial to finish</string>
     <string name="watch_bluetooth_off">Bluetooth is off · reconnects when it’s on</string>
     <string name="watch_waiting_coros">Waiting for COROS to connect the watch</string>
     <string name="watch_multiple_devices">Connect just one COROS watch</string>

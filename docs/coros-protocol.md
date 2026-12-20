@@ -39,8 +39,33 @@ All three voice characteristics sit in service `dc522617-9a51-4bbf-b0e0-d3c538b3
 | --- | --- | --- |
 | Partial transcript | 2 = session, 3 = `3`, 5 = text | Live text on the watch, sent many times while you speak |
 | Recognition done | 2 = session, 3 = `4` | Sent right after the final transcript |
-| Intent result | 2 = session, 3 = `2`, 4 = intent ID, 5 = intent payload | Watch runs the action. Seen: intent `13` = timer, payload `07 0a05 08<id> 10<seconds> 00` (`10 78` = 120 s) |
-| Tip | 2 = session, optional 4 = tip kind, 5 = `"sid_notice_voice_intenttip,<tip id>"` | Watch shows a tip. Seen: `va_no_intent_tip` (the **"try again"** screen; kind absent or `4`) and `va_open_daily_tip` (kind `6`) |
+| Intent result | 2 = session, 3 = `2`, 4 = intent ID, 5 = slot block (below) | Watch runs its own action and shows its own screen |
+| Tip | 2 = session, optional 4 = intent ID, 5 = `"<title id>,<body id>"` | Watch shows a preset screen. Seen: `sid_notice_voice_intenttip,va_no_intent_tip` (the **"try again"** screen) and `…,va_open_daily_tip` (intent `6`) |
+
+Tips name strings stored on the watch; they are not free text. An unknown ID shows a generic "what you can say" help screen, and the watch then starts listening again, just as after "try again". WristSpan never sends tips.
+
+### Intent results
+
+An intent result uses a longer header: `c3 00 02 <len> 00 <protobuf> <checksum>`, where `len` counts the protobuf after the extra `00`. Field 5 holds a slot block:
+
+```
+<length of slot list> <slot list: repeated field 1 {1: slot ID, 2: value}> <length of text> <text>
+```
+
+A text slot's value is the byte length of its text, which follows the slot list. With no text, the block ends in `00`. A synthetic timer result for 120 s, as WristSpan sends it:
+
+```
+c3 00 02 12 00  10 ac02  18 02  20 0d  2a 09  07 0a05 088f02 1078 00  83
+                session  result intent 13     slot 271 (timer_duration) = 120
+```
+
+| Intent | ID | Slots seen |
+| --- | --- | --- |
+| Timer | 13 | 271 `timer_duration` in seconds |
+| Alarm | 1 | 1 `time`, 259 `week_repeat` (no value for a one-off alarm) |
+| Reminder | 255 | 1 `time`, 2 `note` (text) |
+
+Times are seconds since 2014-01-01 00:00 UTC. For alarms and reminders the watch shows a confirmation screen. Only the timer is implemented in WristSpan.
 
 The watch replies to each write on handle 0x48 with a short ack: `c3 00 01 01 02` for text and end, and `c3 00 01 02 03` after an intent result.
 
@@ -59,6 +84,15 @@ t+11   W→P c2 state=4                          (result screen closed)
 ```
 
 For speech COROS cannot classify, such as a shopping item, it sends `va_no_intent_tip`, which is the "try again" screen. If you cancel on the watch, the watch sends state `4` and then `2`, and the phone sends nothing.
+
+### Without COROS
+
+These apply when voice takeover has stopped COROS for the session:
+
+- The watch closes a session after about 8 s without any phone reply (state `4`, then `2`). Replies sent after that are acknowledged but not shown. **An ack does not mean the watch displayed anything.**
+- Sending partial text about once a second while audio arrives keeps the session open. The text appears under the watch's own "Listening" label.
+- Pressing the digital dial ends recording: the watch sends state `2`, shows a loading symbol and waits. Text sent after that is not shown; a `done` closes the screen, and an intent result shows the action screen.
+- Android restarts COROS within seconds, and about 10 s into a long session it rejoins and answers "try again". WristSpan stops COROS again every 6 s while audio is still arriving.
 
 ## Why WristSpan stops COROS instead of answering
 

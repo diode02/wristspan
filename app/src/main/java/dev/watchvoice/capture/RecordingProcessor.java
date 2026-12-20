@@ -32,7 +32,25 @@ final class RecordingProcessor {
         this.onOutcome = onOutcome;
     }
 
+    /** Progress for the watch. Called on the processing executor, outside the file lock. */
+    interface Progress {
+        Progress NONE = new Progress() {};
+
+        default void transcript(String text) {}
+
+        default void outcome(String text) {}
+
+        /** Asks the watch to start its own timer. Returns false if the watch can't be reached. */
+        default boolean timer(int seconds) {
+            return false;
+        }
+    }
+
     void process(File output, boolean usableForShopping) {
+        process(output, usableForShopping, Progress.NONE);
+    }
+
+    void process(File output, boolean usableForShopping, Progress progress) {
         File scratch = null;
         try {
             if (!output.isFile()) return;
@@ -58,6 +76,7 @@ final class RecordingProcessor {
                     // service.
                     saveSpeech(output, result, null, null, SpeechEngine.lastAction, null);
                 }
+                if (!result.text.isEmpty()) progress.transcript(result.text);
                 VoiceAction.Decision decision = null;
                 String routeError = null;
                 if (!result.text.isEmpty()) {
@@ -71,6 +90,7 @@ final class RecordingProcessor {
                         log.accept("Action classification failed: " + e.getClass().getSimpleName());
                     }
                 }
+                String finalOutcome;
                 synchronized (RecordingFiles.LOCK) {
                     if (!output.isFile()) return;
                     String outcome;
@@ -100,6 +120,15 @@ final class RecordingProcessor {
                                                     + e.getClass().getSimpleName());
                                 }
                                 break;
+                            case TIMER_START:
+                                if (progress.timer(decision.seconds)) {
+                                    performedAction = VoiceAction.TIMER_START.id;
+                                    outcome = "Timer on watch: "
+                                            + VoiceAction.duration(decision.seconds);
+                                } else {
+                                    outcome = "Timer not sent to the watch";
+                                }
+                                break;
                             default:
                                 outcome = "No supported action found";
                         }
@@ -107,12 +136,14 @@ final class RecordingProcessor {
                     SpeechEngine.lastAction = outcome;
                     saveSpeech(output, result, decision, performedAction, outcome, routeError);
                     onOutcome.accept(outcome);
+                    finalOutcome = outcome;
                     log.accept(
                             "TRANSCRIPTION_READY file="
                                     + output.getName()
                                     + " routed="
                                     + (decision != null));
                 }
+                progress.outcome(finalOutcome);
             } catch (Exception e) {
                 synchronized (RecordingFiles.LOCK) {
                     if (!output.isFile()) return;
@@ -131,6 +162,7 @@ final class RecordingProcessor {
                     onOutcome.accept(SpeechEngine.lastAction);
                     log.accept("ASR failed: " + e.getClass().getSimpleName());
                 }
+                progress.outcome(SpeechEngine.lastAction);
             }
         } catch (Exception e) {
             if (output.isFile())
