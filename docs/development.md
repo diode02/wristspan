@@ -29,12 +29,14 @@ signing key. The legacy and side-by-side debug identities are unchanged.
 Keep the same public app ID and key for every release, raise `versionCode` for
 each release, and set `versionName` to the exact tag without the leading `v`.
 
-1. Merge the reviewed release commit into `main`.
+1. Add a section for the version to [CHANGELOG.md](../CHANGELOG.md), raise `versionCode` and
+   `versionName`, and merge the reviewed release commit into `main`. The release fails if
+   the changelog has no section for the tag.
 2. Push a version tag for that commit, for example `git tag -a v0.19 -m "WristSpan v0.19"`
    followed by `git push origin refs/tags/v0.19`.
 3. Watch the [release workflow](../.github/workflows/release.yml). It runs
    tests and lint, signs and verifies the APK, and publishes it and its SHA-256
-   checksum on GitHub Releases. Normal branch builds do not publish.
+   checksum on GitHub Releases, with the changelog section as release notes. Normal branch builds do not publish.
 
 The workflow uses repository secrets `WRISTSPAN_RELEASE_KEYSTORE` (base64 of
 the PKCS12 key file) and `WRISTSPAN_RELEASE_PASSWORD`, plus repository variable
