@@ -20,9 +20,15 @@ public enum VoiceAction {
     SHOPPING_ADD(
             "shopping.add",
             "Add explicitly requested shopping items. Return one entry per item, retaining"
-                    + " requested quantities.");
+                    + " requested quantities."),
+    TIMER_START(
+            "timer.start",
+            "Start a countdown timer on the watch. duration_seconds is the total requested"
+                    + " duration in whole seconds.");
 
     static final int MAX_ITEMS = 12;
+    /** The watch timer runs up to 23 h 59 min 59 s. */
+    public static final int MAX_TIMER_SECONDS = 24 * 3600 - 1;
     static final int MAX_ITEM_LENGTH = 200;
     public final String id;
     final String description;
@@ -46,6 +52,8 @@ public enum VoiceAction {
                     new JSONObject()
                             .put("type", "array")
                             .put("items", new JSONObject().put("type", "string")));
+        if (this == TIMER_START)
+            props.put("duration_seconds", new JSONObject().put("type", "integer"));
         return object(props).put("description", description);
     }
 
@@ -85,17 +93,32 @@ public enum VoiceAction {
                             + " contradictory instructions, or not supported, return none. A"
                             + " shopping.add decision must have between 1 and ")
                 .append(MAX_ITEMS)
-                .append(" item strings.")
+                .append(
+                        " item strings. Use timer.start only for an explicit request to set or"
+                            + " start a timer or countdown with a stated length, for example 'Set"
+                            + " a timer for 2 minutes' (120) or 'Timer one hour thirty' (5400)."
+                            + " Add up every stated part. A timer without a length, a question"
+                            + " about a timer, stopping or cancelling a timer, an alarm, or a"
+                            + " reminder is none. duration_seconds must be between 1 and ")
+                .append(MAX_TIMER_SECONDS)
+                .append(".")
                 .toString();
     }
 
     public static final class Decision {
         public final VoiceAction action;
         public final List<String> items;
+        /** Timer length for TIMER_START, otherwise 0. */
+        public final int seconds;
 
         Decision(VoiceAction action, List<String> items) {
+            this(action, items, 0);
+        }
+
+        Decision(VoiceAction action, List<String> items, int seconds) {
             this.action = action;
             this.items = Collections.unmodifiableList(new ArrayList<>(items));
+            this.seconds = seconds;
         }
     }
 
@@ -138,8 +161,28 @@ public enum VoiceAction {
                             distinct.putIfAbsent(clean.toLowerCase(Locale.ROOT), clean);
                         }
                         return new Decision(action, new ArrayList<>(distinct.values()));
+                    case TIMER_START:
+                        if (decision.length() != 2)
+                            throw new JSONException("Unexpected timer arguments");
+                        Object duration = decision.get("duration_seconds");
+                        if (!(duration instanceof Integer) && !(duration instanceof Long))
+                            throw new JSONException("Invalid timer duration type");
+                        long seconds = ((Number) duration).longValue();
+                        if (seconds < 1 || seconds > MAX_TIMER_SECONDS)
+                            throw new JSONException("Timer duration out of range");
+                        return new Decision(action, Collections.emptyList(), (int) seconds);
                 }
             }
         throw new JSONException("Unsupported action");
+    }
+
+    /** Short timer label for the app, e.g. "1 h 30 min" or "45 s". */
+    public static String duration(int seconds) {
+        int h = seconds / 3600, m = seconds % 3600 / 60, s = seconds % 60;
+        StringBuilder text = new StringBuilder();
+        if (h > 0) text.append(h).append(" h");
+        if (m > 0) text.append(text.length() > 0 ? " " : "").append(m).append(" min");
+        if (s > 0) text.append(text.length() > 0 ? " " : "").append(s).append(" s");
+        return text.toString();
     }
 }

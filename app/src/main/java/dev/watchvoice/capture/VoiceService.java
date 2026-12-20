@@ -89,6 +89,17 @@ public final class VoiceService extends Service {
     private boolean linkReady;
     private DndSync dnd;
     private BluetoothGattCharacteristic dndTx, dndRx;
+    // Voice takeover replies on the watch's voice screen (see docs/coros-protocol.md).
+    private volatile BluetoothGattCharacteristic voiceReply;
+    private volatile long replySession = -1;
+    private long replyStartedAt, replyKeepaliveAt;
+    private int replyWatchState;
+    private boolean replyEndSent;
+    // COROS ends recordings itself; without it the watch would listen until finish is pressed.
+    private static final long MAX_LISTEN_MS = 30_000;
+    // Android restarts COROS within seconds; it rejoins a long session and asks to try again.
+    private static final long COROS_RESTOP_MS = 6000;
+    private long corosStoppedAt;
     private boolean apexFour;
     private boolean dndListenerRegistered;
     private final BroadcastReceiver dndListener = new BroadcastReceiver() {
@@ -434,6 +445,7 @@ public final class VoiceService extends Service {
         gatt = null; // Reject callbacks for this client before asking the platform to close it.
         linkReady = false;
         dndTx = dndRx = null;
+        voiceReply = null;
         apexFour = false;
         dnd.unlinked();
         if (old != null) {
@@ -495,6 +507,15 @@ public final class VoiceService extends Service {
                                                             + characteristic.getInstanceId()
                                                             + " properties="
                                                             + properties);
+                                            if (CorosVoiceWire.SERVICE.equals(service.getUuid())
+                                                    && CorosVoiceWire.REPLY.equals(
+                                                            characteristic.getUuid())
+                                                    && (properties
+                                                                    & BluetoothGattCharacteristic
+                                                                            .PROPERTY_WRITE_NO_RESPONSE)
+                                                            != 0) {
+                                                voiceReply = characteristic;
+                                            }
                                             if ((properties
                                                             & (BluetoothGattCharacteristic
                                                                             .PROPERTY_NOTIFY
@@ -596,9 +617,18 @@ public final class VoiceService extends Service {
                             + voicePackets
                             + " latestHandle="
                             + handle);
+        if (replySession >= 0 && CorosVoiceWire.isAck(data)) {
+            log("VOICE_REPLY ack=" + CorosVoiceWire.hex(data) + " t+" + replyElapsed());
+            return;
+        }
         try {
             VoicePacket p = VoicePacket.parse(data);
             if (p == null) return;
+            if (p.session == replySession && p.status != replyWatchState
+                    && (p.status == 2 || p.status == 4)) {
+                replyWatchState = p.status;
+                log("VOICE_REPLY watchState=" + p.status + " t+" + replyElapsed());
+            }
             if (recording == null
                     && p.session == lastFinished
                     && SystemClock.elapsedRealtime() - lastFinishedAt < 5000) return;
@@ -607,7 +637,9 @@ public final class VoiceService extends Service {
                 if (recording == null) {
                     // Stop COROS before it can answer this session with "try again".
                     takeover.voiceStarted();
+                    corosStoppedAt = SystemClock.elapsedRealtime();
                     session = p.session;
+                    beginReplies();
                     sequence = -1;
                     packets = 0;
                     missing = 0;
@@ -630,6 +662,11 @@ public final class VoiceService extends Service {
                     recording.add(Arrays.copyOfRange(p.audio, i, i + p.frameBytes));
                 worker.removeCallbacks(idle);
                 worker.postDelayed(idle, 4000);
+                if (SystemClock.elapsedRealtime() - corosStoppedAt >= COROS_RESTOP_MS) {
+                    corosStoppedAt = SystemClock.elapsedRealtime();
+                    takeover.voiceStarted();
+                }
+                keepReplying();
                 if (recording.frameCount() >= 18000) finishRecording("90-second recording limit");
             }
             if (recording != null && p.session == session && (p.status == 2 || p.status == 4))
@@ -689,11 +726,99 @@ public final class VoiceService extends Service {
                             + gaps
                             + " complete="
                             + complete);
-            decoder.execute(() -> processor.process(output, usableForShopping));
+            RecordingProcessor.Progress progress = startReplies();
+            decoder.execute(() -> processor.process(output, usableForShopping, progress));
         } catch (Exception e) {
             log("Could not save recording: " + e.getMessage());
             if (linkReady && !stopping) state(getString(R.string.watch_capture_save_failed));
         }
+    }
+
+    /** Voice replies need voice takeover: otherwise COROS answers the watch itself. */
+    private boolean repliesEnabled() {
+        return CorosTakeover.enabled(this);
+    }
+
+    /** Worker thread. A new watch session started. */
+    private void beginReplies() {
+        replyWatchState = 0;
+        replyKeepaliveAt = 0;
+        replyEndSent = false;
+        replyStartedAt = SystemClock.elapsedRealtime();
+        replySession = repliesEnabled() && voiceReply != null ? session : -1;
+        keepReplying();
+    }
+
+    /**
+     * Worker thread. The watch closes a session after about 8 s without phone replies, so
+     * send text while audio arrives, and end long recordings the way COROS does.
+     */
+    private void keepReplying() {
+        if (replySession != session || recording == null || replyEndSent) return;
+        long now = SystemClock.elapsedRealtime();
+        if (now - replyStartedAt >= MAX_LISTEN_MS) {
+            replyEndSent = true;
+            log("VOICE_REPLY listening limit reached");
+            sendReply(session, "done", CorosVoiceWire.done(session), 0);
+            return;
+        }
+        if (now - replyKeepaliveAt < 1000) return;
+        replyKeepaliveAt = now;
+        sendReply(session, "listening",
+                CorosVoiceWire.text(session, getString(R.string.watch_voice_finish_hint)), 0);
+    }
+
+    /** Worker thread. Finishes the watch session after processing, when replies are on. */
+    private RecordingProcessor.Progress startReplies() {
+        if (replySession != session) return RecordingProcessor.Progress.NONE;
+        final long target = session;
+        final boolean closed = replyWatchState == 4;
+        log("VOICE_REPLY recordingEnded t+" + replyElapsed() + (closed ? " closed" : ""));
+        return new RecordingProcessor.Progress() {
+            private volatile boolean answered;
+
+            @Override public boolean timer(int seconds) {
+                if (closed || target != replySession || seconds < 1
+                        || seconds > CorosVoiceWire.MAX_TIMER_SECONDS) return false;
+                answered = true;
+                byte[] done = CorosVoiceWire.done(target);
+                byte[] result = CorosVoiceWire.timer(target, seconds);
+                worker.post(() -> {
+                    sendReply(target, "done", done, 0);
+                    worker.postDelayed(() -> sendReply(target, "timer", result, 0), 70);
+                });
+                return true;
+            }
+
+            @Override public void outcome(String text) {
+                if (answered || closed) return;
+                worker.post(() -> sendReply(target, "done", CorosVoiceWire.done(target), 0));
+            }
+        };
+    }
+
+    @SuppressLint("MissingPermission") // The existing link already passed the permission gate.
+    private void sendReply(long target, String label, byte[] frame, int attempt) {
+        if (stopping || gatt == null || voiceReply == null || !linkReady
+                || target != replySession || !canConnect()) return;
+        int result;
+        try {
+            result = gatt.writeCharacteristic(voiceReply, frame,
+                    BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE);
+        } catch (RuntimeException e) {
+            log("VOICE_REPLY " + label + " failed: " + e.getClass().getSimpleName());
+            return;
+        }
+        if (result == BluetoothStatusCodes.ERROR_GATT_WRITE_REQUEST_BUSY && attempt < 10) {
+            worker.postDelayed(() -> sendReply(target, label, frame, attempt + 1), 50);
+            return;
+        }
+        log("VOICE_REPLY " + label + " bytes=" + frame.length + " result=" + result
+                + " t+" + replyElapsed());
+    }
+
+    private long replyElapsed() {
+        return SystemClock.elapsedRealtime() - replyStartedAt;
     }
 
     public IBinder onBind(Intent intent) {
