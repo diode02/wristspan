@@ -17,6 +17,14 @@ Run the [Gradle and hook checks](development.md#setup-and-checks) relevant to th
 - A successful shopping command stays in Inbox and links to its items in Shopping. Verify share, single and bulk deletion using disposable recordings. With a search active, **Select results** must not include recordings outside the search.
 - Open **Settings → Connection** to connect and disconnect. On first setup, the optional Inbox prompt should open the Connection section and be dismissible.
 
+## Voice takeover
+
+- With **Take over watch voice** off, say something COROS cannot handle, such as a shopping request: the watch should show its "try again" screen, as before.
+- Turn it on and follow the Settings steps with Shizuku installed but stopped, then started, then allowed. Each button should appear only for its step, and the status should end at **Ready**.
+- With takeover ready, repeat the request: the recording is captured, no "try again" screen appears, and the watch does not start listening again on its own. The diagnostic log should show `VOICE_TAKEOVER stopped COROS result=0`. Check that COROS reconnects to the watch afterwards.
+- Stop Shizuku while connected: the "Voice takeover is paused" notification should appear after about 10 seconds, open Settings when tapped, and clear once Shizuku is started again.
+- Restart the phone with WristSpan connected and without opening it: the connection should come back, followed by the paused notification until Shizuku is started. After **Disconnect** and a restart, WristSpan should stay stopped.
+
 ## DND and reconnect
 
 - Enable or reconnect with watch DND already on: the Pixel should follow the watch without requiring both devices to return to normal. Reconnect with the watch in Daily and the Pixel independently quiet: neither mode should be changed. Verify the decision in Settings.
