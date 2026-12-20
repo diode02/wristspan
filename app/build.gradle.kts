@@ -10,8 +10,8 @@ android {
         applicationId = "dev.watchvoice"
         minSdk = 33
         targetSdk = 35
-        versionCode = 20
-        versionName = "0.20"
+        versionCode = 21
+        versionName = "0.21"
     }
 
     // AIDL interface for the Shizuku user service that stops COROS during voice takeover.
