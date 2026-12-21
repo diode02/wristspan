@@ -82,4 +82,22 @@ public final class RecordingLinksTest {
                                 .put(new JSONObject().put("source", "../" + source))
                                 .put(new JSONObject().put("source", ""))));
     }
+
+    @Test
+    public void statusTextShowsTheSavedResult() throws Exception {
+        long now = 1_000;
+        assertEquals("Processing…", RecordingLinks.statusText(new JSONObject(), false, now));
+        assertEquals("Not transcribed",
+                RecordingLinks.statusText(new JSONObject(), false, 10 * 60_000));
+        JSONObject checking = new JSONObject().put("action", "Checking for a supported action…");
+        assertEquals("Checking for an action…", RecordingLinks.statusText(checking, true, now));
+        assertEquals("Action not confirmed",
+                RecordingLinks.statusText(checking, true, 10 * 60_000));
+        assertEquals("Saved as a note", RecordingLinks.statusText(
+                new JSONObject().put("action", "No supported action found"), true, now));
+        assertEquals("Already on your shopping list", RecordingLinks.statusText(
+                new JSONObject().put("action", "Already on your shopping list"), true, now));
+        assertEquals("Timer on watch: 5 min", RecordingLinks.statusText(
+                new JSONObject().put("action", "Timer on watch: 5 min"), true, now));
+    }
 }

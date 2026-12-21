@@ -110,11 +110,9 @@ final class InboxPanel {
         views.pad(header, 20, 0, 20, 6);
         content.addView(header);
         normalBar = views.row();
-        LinearLayout summary = views.column();
-        summary.addView(views.title("Voice Inbox", 22));
-        recordingCount = views.label("", 13, views.muted());
-        summary.addView(recordingCount);
-        views.grow(normalBar, summary);
+        recordingCount = views.label("", 14, views.muted());
+        views.pad(recordingCount, 2, 0, 0, 0);
+        views.grow(normalBar, recordingCount);
         normalBar.addView(views.action("Select", views.accent(), 0, () -> toggleSelection(null)));
         header.addView(normalBar);
 
@@ -200,7 +198,7 @@ final class InboxPanel {
         content.addView(recordingList, new LinearLayout.LayoutParams(MATCH, 0, 1));
         emptyState =
                 views.label(
-                                                        "No recordings yet. Connect in Settings, then speak into your watch.",
+                        "No recordings yet. Connect your watch, then hold its voice button and speak.",
                         16,
                         views.muted());
         emptyState.setGravity(Gravity.CENTER);
@@ -300,7 +298,7 @@ final class InboxPanel {
         selectionBar.setVisibility(selecting ? View.VISIBLE : View.GONE);
         searchRow.setVisibility(selecting ? View.GONE : View.VISIBLE);
         emptyState.setText(appliedQuery.isEmpty()
-                ? "No recordings yet. Connect in Settings, then speak into your watch."
+                ? "No recordings yet. Connect your watch, then hold its voice button and speak."
                 : "No recordings match your search.");
         boolean canSelect = files.length > 0 && appliedQuery.equals(search.getText().toString().trim());
         normalBar.getChildAt(1).setEnabled(canSelect);
@@ -436,13 +434,12 @@ final class InboxPanel {
             open.setContentDescription(activity.getString(R.string.recording_open_shopping));
             copy.addView(open, new LinearLayout.LayoutParams(WRAP, WRAP));
         } else {
-            int label =
-                    switch (action) {
-                        case SHOPPING_ADDED -> R.string.recording_action_shopping;
-                        case NOT_CONFIRMED -> R.string.recording_action_pending;
-                        case NONE -> R.string.recording_action_none;
-                    };
-            TextView status = views.label(activity.getString(label), 13, views.muted());
+            String label = action == RecordingLinks.ActionStatus.SHOPPING_ADDED
+                    ? activity.getString(R.string.recording_action_shopping)
+                    : RecordingLinks.statusText(speech,
+                            RecordingFiles.sidecar(ogg, ".speech.json").isFile(),
+                            System.currentTimeMillis() - ogg.lastModified());
+            TextView status = views.label(label, 13, views.muted());
             views.pad(status, 0, 4, 0, 0);
             copy.addView(status);
         }
@@ -473,20 +470,6 @@ final class InboxPanel {
                                 .setOnMenuItemClickListener(
                                         i -> {
                                             share(audio);
-                                            return true;
-                                        });
-                        menu.getMenu()
-                                .add("Recording details")
-                                .setOnMenuItemClickListener(
-                                        i -> {
-                                            recordingDetails(ogg, time, transcript, metadata, speech);
-                                            return true;
-                                        });
-                        menu.getMenu()
-                                .add("Select")
-                                .setOnMenuItemClickListener(
-                                        i -> {
-                                            toggleSelection(ogg);
                                             return true;
                                         });
                         menu.getMenu()

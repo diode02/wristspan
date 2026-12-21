@@ -35,6 +35,26 @@ public final class RecordingLinks {
         return ActionStatus.NONE;
     }
 
+    /** How long processing may take before a missing result counts as stuck. */
+    static final long PROCESSING_WINDOW_MS = 3 * 60_000;
+
+    /**
+     * Inbox line for a recording without a Shopping link: the saved result in plain words, or
+     * that it is still processing.
+     */
+    public static String statusText(JSONObject speech, boolean saved, long ageMillis) {
+        boolean recent = ageMillis >= 0 && ageMillis < PROCESSING_WINDOW_MS;
+        if (!saved) return recent ? "Processing…" : "Not transcribed";
+        String outcome = speech.optString("action", "").trim();
+        if (outcome.startsWith("Checking for a supported action")) {
+            return recent ? "Checking for an action…" : "Action not confirmed";
+        }
+        if (outcome.isEmpty() || outcome.equals("No supported action found")) {
+            return "Saved as a note";
+        }
+        return outcome;
+    }
+
     public static boolean validSource(String source) {
         return RecordingFiles.isRecording(source);
     }

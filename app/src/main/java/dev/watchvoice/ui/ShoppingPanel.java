@@ -1,5 +1,8 @@
 package dev.watchvoice.ui;
 
+import static dev.watchvoice.ui.UiViews.MATCH;
+import static dev.watchvoice.ui.UiViews.WRAP;
+
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -16,7 +19,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import dev.watchvoice.R;
-import dev.watchvoice.groq.SpeechEngine;
 import dev.watchvoice.storage.RecordingFiles;
 import dev.watchvoice.storage.RecordingLinks;
 import dev.watchvoice.storage.ShoppingStore;
@@ -42,8 +44,8 @@ final class ShoppingPanel {
     private final List<PlaybackButton> playbackButtons = new ArrayList<>();
     private String focusedRecording;
     private boolean scrollToRecording;
-    private final TextView heard;
-    private final TextView actionStatus;
+    private final TextView tip;
+    private final TextView loadError;
     private final Button clearChecked;
     private String shoppingSignature = "";
 
@@ -68,22 +70,20 @@ final class ShoppingPanel {
         LinearLayout shoppingContent = views.column();
         views.pad(shoppingContent, 20, 8, 20, 24);
         scroll.addView(shoppingContent);
-        shoppingContent.addView(views.title("Shopping list", 24));
-        views.gap(shoppingContent, 8);
-        TextView tip =
+        tip =
                 views.label(
                         "Hold the watch voice button and say “Shopping, add oat milk and bananas.”",
                         14,
                         views.muted());
         tip.setBackground(views.shape(views.surface(), 18));
         views.pad(tip, 14, 12, 14, 12);
-        shoppingContent.addView(tip);
-        views.gap(shoppingContent, 8);
-        heard = views.label("", 14, views.muted());
-        shoppingContent.addView(heard);
-        actionStatus = views.label("", 14, views.accent());
-        shoppingContent.addView(actionStatus);
-        views.gap(shoppingContent, 8);
+        LinearLayout.LayoutParams tipParams = new LinearLayout.LayoutParams(MATCH, WRAP);
+        tipParams.bottomMargin = views.dp(12);
+        shoppingContent.addView(tip, tipParams);
+        loadError = views.label(activity.getString(R.string.shopping_load_error), 14, views.error());
+        views.pad(loadError, 0, 0, 0, 8);
+        loadError.setVisibility(View.GONE);
+        shoppingContent.addView(loadError);
         LinearLayout addRow = views.row();
         views.grow(addRow, views.action("+ Add item", views.onAccent(), views.accent(), () -> editItem(null, null)));
         clearChecked =
@@ -115,10 +115,6 @@ final class ShoppingPanel {
     }
 
     void refresh() {
-        String transcript = SpeechEngine.lastTranscript;
-        heard.setText(activity.getString(R.string.heard_transcript, transcript));
-        heard.setVisibility(transcript.isEmpty() ? View.GONE : View.VISIBLE);
-        actionStatus.setText(SpeechEngine.lastAction);
         updateItems();
     }
 
@@ -166,6 +162,7 @@ final class ShoppingPanel {
     private void updateItems() {
         try {
             JSONArray items = ShoppingStore.items(activity);
+            loadError.setVisibility(View.GONE);
             String current = items.toString();
             if (current.equals(shoppingSignature) && shopping.getChildCount() > 0) return;
             shoppingSignature = current;
@@ -173,6 +170,7 @@ final class ShoppingPanel {
             playbackButtons.clear();
             View firstMatch = null;
             boolean checkedExists = false;
+            tip.setVisibility(items.length() == 0 ? View.VISIBLE : View.GONE);
             if (items.length() == 0) {
                 TextView empty = views.label("Your shopping list is empty.", 15, views.muted());
                 views.pad(empty, 8, 18, 8, 18);
@@ -254,7 +252,7 @@ final class ShoppingPanel {
             clearChecked.setEnabled(checkedExists);
             clearChecked.setAlpha(checkedExists ? 1f : .45f);
         } catch (Exception e) {
-            actionStatus.setText(R.string.shopping_load_error);
+            loadError.setVisibility(View.VISIBLE);
         }
     }
 

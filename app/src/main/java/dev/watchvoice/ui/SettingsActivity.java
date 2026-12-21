@@ -56,8 +56,9 @@ public final class SettingsActivity extends Activity {
     private LinearLayout dndOptions, advancedDnd;
     private static final int REQUEST_SHIZUKU = 41;
     private TextView takeoverStatus;
-    private Button shizukuAccess, shizukuOpen, notificationsOn;
-    private TextView notificationsOff;
+    private Button shizukuAccess, shizukuOpen, moreDnd, batteryAllow;
+    private TextView battery, batteryDetail;
+    private static final String SOURCE_URL = "https://github.com/diode02/wristspan";
     private static final String SHIZUKU_PACKAGE = PhoneHealth.SHIZUKU_PACKAGE;
     private final Shizuku.OnRequestPermissionResultListener shizukuResult =
             (code, result) -> updateWatch();
@@ -98,19 +99,14 @@ public final class SettingsActivity extends Activity {
         views.pad(content, 20, 4, 20, 22);
         scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(MATCH, 0, 1));
-        buildVoice(section(content, "Voice & AI"));
-        LinearLayout watchCard = section(content, "Watch & modes");
-        buildWatch(watchCard);
-        LinearLayout connectionCard = section(content, "Connection");
+        LinearLayout connectionCard = section(content, "Watch");
         buildConnection(connectionCard);
-        LinearLayout about = section(content, "About");
-        about.addView(views.title(getString(R.string.app_name), 18));
-        TextView description = views.label("Unofficial COROS companion", 14, views.muted());
-        views.pad(description, 0, 5, 0, 0);
-        about.addView(description);
-        TextView version = views.label(versionText(), 13, views.muted());
-        views.pad(version, 0, 5, 0, 0);
-        about.addView(version);
+        buildVoice(section(content, "Transcription"));
+        LinearLayout watchCard = section(content, "Watch voice button");
+        buildTakeover(watchCard);
+        buildDnd(section(content, "Do Not Disturb"));
+        buildBattery(section(content, "Background"));
+        buildAbout(section(content, "About"));
         setContentView(root);
         if (state == null && getIntent().getBooleanExtra(OPEN_CONNECTION, false)) {
             scroll.post(() -> scroll.scrollTo(0, connectionCard.getTop() - views.dp(8)));
@@ -138,10 +134,9 @@ public final class SettingsActivity extends Activity {
     }
 
     private void buildVoice(LinearLayout card) {
-        card.addView(views.title("Groq API", 18));
-        groqStatus = views.label("", 15, views.accent());
+        groqStatus = views.title("", 16);
+        views.pad(groqStatus, 0, 0, 0, 6);
         groqStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        views.pad(groqStatus, 0, 6, 0, 0);
         card.addView(groqStatus);
         groqDetails = views.label("", 14, views.muted());
         views.pad(groqDetails, 0, 5, 0, 7);
@@ -149,7 +144,12 @@ public final class SettingsActivity extends Activity {
         keyButton = addAction(card, "", this::editKey);
         views.gap(card, 6);
         getKeyButton = addAction(card, "Get a Groq API key ↗", this::openKeyPage);
-        checkButton = addAction(card, "Check connection", this::checkGroq);
+        checkButton = link(card, "Check the key", this::checkGroq);
+        TextView privacy = views.label(
+                "Recordings go to Groq to be transcribed, and the text to find actions. Nothing is sent without a key.",
+                13, views.muted());
+        views.pad(privacy, 0, 4, 0, 0);
+        card.addView(privacy);
     }
 
     private void refreshGroq() {
@@ -159,7 +159,9 @@ public final class SettingsActivity extends Activity {
         groqStatus.setText(checking ? "Checking Groq…" : health.title());
         groqDetails.setText(checking ? "Checking the key without sending recordings or transcripts."
                 : health.detail());
-        keyButton.setText(health == GroqHealth.MISSING ? "Add API key" : "Replace API key");
+        groqDetails.setVisibility(health == GroqHealth.CONNECTED && !checking
+                ? View.GONE : View.VISIBLE);
+        keyButton.setText(health == GroqHealth.MISSING ? "Add Groq API key" : "Replace API key");
         getKeyButton.setVisibility(!hasKey || health == GroqHealth.REJECTED
                 ? View.VISIBLE : View.GONE);
         checkButton.setVisibility(hasKey ? View.VISIBLE : View.GONE);
@@ -228,7 +230,7 @@ public final class SettingsActivity extends Activity {
     private void buildTakeover(LinearLayout card) {
         SharedPreferences takeoverPrefs = CorosTakeover.prefs(this);
         Switch takeover = new Switch(this);
-        takeover.setText("Take over watch voice");
+        takeover.setText("Answer the voice button");
         takeover.setTextSize(17);
         takeover.setMinHeight(views.dp(48));
         takeover.setChecked(takeoverPrefs.getBoolean(CorosTakeover.ENABLED, false));
@@ -237,14 +239,9 @@ public final class SettingsActivity extends Activity {
         views.pad(takeoverStatus, 0, 3, 0, 7);
         card.addView(takeoverStatus);
         card.addView(views.label(
-                "Stops the COROS app while the watch listens, so only WristSpan answers and the watch does not ask you to try again. Android restarts COROS within seconds. WristSpan then handles timers, alarms and reminders itself; other COROS voice commands stop working. Requires Shizuku.",
+                "WristSpan answers instead of COROS and handles shopping, timers, alarms and reminders. Other COROS voice commands stop working. Needs Shizuku.",
                 13, views.muted()));
-        notificationsOff = views.label(
-                "Notifications are off, so WristSpan can't tell you when voice takeover pauses.",
-                14, views.text());
-        views.pad(notificationsOff, 0, 3, 0, 3);
-        card.addView(notificationsOff);
-        notificationsOn = addAction(card, "Turn on notifications", this::openNotificationSettings);
+        views.gap(card, 6);
         shizukuOpen = addAction(card, "Open Shizuku", this::openShizuku);
         shizukuAccess = addAction(card, "Allow in Shizuku",
                 () -> Shizuku.requestPermission(REQUEST_SHIZUKU));
@@ -256,16 +253,6 @@ public final class SettingsActivity extends Activity {
 
     private Intent shizukuLaunch() {
         return getPackageManager().getLaunchIntentForPackage(SHIZUKU_PACKAGE);
-    }
-
-    private void openNotificationSettings() {
-        try {
-            startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                    .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
-        } catch (ActivityNotFoundException e) {
-            Toast.makeText(this, "Open Android Settings → Apps → WristSpan → Notifications",
-                    Toast.LENGTH_LONG).show();
-        }
     }
 
     private void openShizuku() {
@@ -291,22 +278,18 @@ public final class SettingsActivity extends Activity {
         shizukuOpen.setVisibility(TakeoverStatus.needsShizukuApp(enabled, access)
                 ? View.VISIBLE : View.GONE);
         shizukuOpen.setText(installed ? "Open Shizuku" : "Get Shizuku");
-        boolean silenced = enabled
-                && !getSystemService(NotificationManager.class).areNotificationsEnabled();
-        notificationsOff.setVisibility(silenced ? View.VISIBLE : View.GONE);
-        notificationsOn.setVisibility(silenced ? View.VISIBLE : View.GONE);
+        takeoverStatus.setVisibility(enabled ? View.VISIBLE : View.GONE);
         takeoverStatus.setText(TakeoverStatus.forSettings(enabled, installed, access,
                 VoiceService.running, CorosTakeover.status));
     }
 
-    private void buildWatch(LinearLayout card) {
-        buildTakeover(card);
+    private void buildDnd(LinearLayout card) {
         if (Build.VERSION.SDK_INT < 35) {
-            card.addView(views.label("Do Not Disturb sync requires Android 15 or later.", 15, views.text()));
+            card.addView(views.label("Do Not Disturb sync needs Android 15 or later.", 15, views.text()));
             return;
         }
         Switch enabled = new Switch(this);
-        enabled.setText("Follow watch DND");
+        enabled.setText("Match the watch's Do Not Disturb");
         enabled.setTextSize(17);
         enabled.setMinHeight(views.dp(48));
         enabled.setChecked(prefs.getBoolean(DndSettings.ENABLED, false));
@@ -321,12 +304,13 @@ public final class SettingsActivity extends Activity {
 
         dndOptions = views.column();
         card.addView(dndOptions);
-        modesAccess = addAction(dndOptions, "Allow Modes access", this::openModesSettings);
+        modesAccess = addAction(dndOptions, "Allow Do Not Disturb access", this::openModesSettings);
         TextView basics = views.label(
-                "WristSpan uses its own Android quiet rule. It leaves built-in Do Not Disturb and Bedtime alone.",
+                "Uses its own quiet rule, so your Do Not Disturb and Bedtime settings stay as they are.",
                 13, views.muted());
+        views.pad(basics, 0, 4, 0, 0);
         dndOptions.addView(basics);
-        addAction(dndOptions, "Advanced", () -> {
+        moreDnd = link(dndOptions, "", () -> {
             dndAdvancedOpen = !dndAdvancedOpen;
             updateWatch();
         });
@@ -334,29 +318,28 @@ public final class SettingsActivity extends Activity {
         dndOptions.addView(advancedDnd);
         advancedDnd.setVisibility(View.GONE);
         Switch phoneToWatch = new Switch(this);
-        phoneToWatch.setText("Also send phone quiet mode to the watch");
+        phoneToWatch.setText("Also turn on watch Do Not Disturb from the phone");
         phoneToWatch.setMinHeight(views.dp(48));
         phoneToWatch.setChecked(prefs.getBoolean(DndSettings.PHONE_TO_WATCH, false));
         advancedDnd.addView(phoneToWatch);
         advancedDnd.addView(views.label(
-                "A new Pixel quiet mode can schedule watch DND from the next minute until you turn it off, within the same day. If disconnected, check the watch schedule.",
+                "Sets watch Do Not Disturb from the next minute until you turn it off, the same day. If the watch was disconnected, check its schedule.",
                 13, views.muted()));
         phoneToWatch.setOnCheckedChangeListener((button, checked) ->
                 prefs.edit().putBoolean(DndSettings.PHONE_TO_WATCH, checked).apply());
-        interval(advancedDnd, "Check with screen on", DndSettings.SCREEN_ON, true);
-        interval(advancedDnd, "Check with screen off", DndSettings.SCREEN_OFF, false);
+        interval(advancedDnd, "Check the watch every (screen on)", DndSettings.SCREEN_ON, true);
+        interval(advancedDnd, "Check the watch every (screen off)", DndSettings.SCREEN_OFF, false);
         enabled.setOnCheckedChangeListener((button, checked) -> {
             prefs.edit().putBoolean(DndSettings.ENABLED, checked).apply();
             updateWatch();
         });
-        updateWatch();
     }
 
     private void openModesSettings() {
         try {
             startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
         } catch (ActivityNotFoundException e) {
-            Toast.makeText(this, "Open Android Settings to grant Modes access.",
+            Toast.makeText(this, "Open Android Settings to allow Do Not Disturb access.",
                     Toast.LENGTH_SHORT).show();
         }
     }
@@ -397,17 +380,46 @@ public final class SettingsActivity extends Activity {
     }
 
     private void buildConnection(LinearLayout card) {
-        card.addView(views.title("COROS watch", 18));
-        connection = views.label("", 14, views.muted());
-        views.pad(connection, 0, 5, 0, 7);
+        connection = views.title("", 16);
+        views.pad(connection, 0, 0, 0, 8);
         card.addView(connection);
         connectButton = addAction(card, "", () -> {
             WatchConnection.toggle(this);
             updateWatch();
         });
-        views.gap(card, 6);
-        addAction(card, "Status & troubleshooting", () ->
+        link(card, "Status & troubleshooting", () ->
                 startActivity(new Intent(this, StatusActivity.class)));
+    }
+
+    private void buildBattery(LinearLayout card) {
+        battery = views.title("", 16);
+        card.addView(battery);
+        batteryDetail = views.label(
+                "Android may stop WristSpan while the screen is off, which drops the watch link.",
+                13, views.muted());
+        views.pad(batteryDetail, 0, 4, 0, 8);
+        card.addView(batteryDetail);
+        batteryAllow = addAction(card, "Allow background use",
+                () -> StatusActivity.requestUnrestrictedBattery(this));
+    }
+
+    private void buildAbout(LinearLayout card) {
+        card.addView(views.label("Unofficial COROS companion · " + versionText(), 14, views.muted()));
+        views.gap(card, 4);
+        link(card, "Report a problem ↗", () -> StatusActivity.reportProblem(this));
+        link(card, "Source code and license (GPL-3.0) ↗", () -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(SOURCE_URL)));
+            } catch (ActivityNotFoundException e) {
+                Toast.makeText(this, SOURCE_URL, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private Button link(LinearLayout list, String title, Runnable action) {
+        Button button = views.link(title, action);
+        list.addView(button, new LinearLayout.LayoutParams(MATCH, UiViews.WRAP));
+        return button;
     }
 
     private Button addAction(LinearLayout list, String title, Runnable action) {
@@ -425,13 +437,20 @@ public final class SettingsActivity extends Activity {
             connectButton.setText(requested ? R.string.watch_disconnect : R.string.watch_connect);
         }
         updateTakeover();
+        boolean unrestricted = getSystemService(android.os.PowerManager.class)
+                .isIgnoringBatteryOptimizations(getPackageName());
+        battery.setText(unrestricted ? "Battery use: unrestricted" : "Battery optimization is on");
+        batteryDetail.setVisibility(unrestricted ? View.GONE : View.VISIBLE);
+        batteryAllow.setVisibility(unrestricted ? View.GONE : View.VISIBLE);
         if (dndStatus == null) return;
         boolean enabled = prefs.getBoolean(DndSettings.ENABLED, false);
         boolean granted = getSystemService(NotificationManager.class).isNotificationPolicyAccessGranted();
         modesAccess.setVisibility(granted ? View.GONE : View.VISIBLE);
         dndOptions.setVisibility(enabled ? View.VISIBLE : View.GONE);
         advancedDnd.setVisibility(enabled && dndAdvancedOpen ? View.VISIBLE : View.GONE);
-        dndStatus.setText(!enabled ? "Off" : !granted ? "Modes access required"
+        moreDnd.setText(dndAdvancedOpen ? "Fewer options" : "More options");
+        dndStatus.setVisibility(enabled ? View.VISIBLE : View.GONE);
+        dndStatus.setText(!enabled ? "" : !granted ? "Do Not Disturb access needed"
                 : !VoiceService.running ? "Waiting for the watch" : VoiceService.dndStatus);
         String last = VoiceService.dndLastAction;
         dndLastAction.setVisibility(enabled && !last.isEmpty() ? View.VISIBLE : View.GONE);
