@@ -1,0 +1,57 @@
+name: Bug report
+description: Something in WristSpan doesn't work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please don't paste API keys, recordings, transcripts, or device serial numbers.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone model
+      placeholder: e.g. Pixel 8, Samsung Galaxy S24
+    validations:
+      required: true
+  - type: input
+    id: android
+    attributes:
+      label: Android version
+      description: Settings → About phone → Android version.
+      placeholder: e.g. Android 15
+    validations:
+      required: true
+  - type: input
+    id: watch
+    attributes:
+      label: Watch model and firmware
+      placeholder: e.g. COROS APEX 4, V3.2208
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: WristSpan version
+      description: Settings → About.
+      placeholder: e.g. 0.22 (22)
+    validations:
+      required: true
+  - type: dropdown
+    id: takeover
+    attributes:
+      label: Is voice takeover on?
+      options:
+        - "Yes"
+        - "No"
+        - Not sure
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
