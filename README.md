@@ -41,6 +41,8 @@ Every feature except watch DND sync uses only Android 13 APIs. DND sync needs An
 
 If the watch disconnects, WristSpan retries while Bluetooth is on. **Disconnect** stops retries. After the phone restarts, WristSpan reconnects on its own if you left it connected. If Android or you force-stop it, reopen WristSpan to resume.
 
+**Status.** The pulse icon next to the gear turns amber or red when something needs attention, and a banner under the tabs names the most important problem. Tap either to open **Status**, which checks Bluetooth, the COROS app, the watch link, the Groq key, voice takeover, notifications, battery use and Do Not Disturb access, each with a button to fix it. It also has **Send a test notification to the watch**, **Connection details**, **Copy status for a bug report** (app and Android version, phone model and the check results; no keys, recordings or transcripts) and **Report a problem**, which opens the GitHub bug form with those fields filled in. The checks run on the phone and send nothing.
+
 ## Voice takeover
 
 COROS also hears the watch's voice button. When it doesn't understand a command, such as a shopping request, the watch shows "Sorry, try again" and starts listening again. **Voice takeover** stops this. When you start speaking, WristSpan closes the COROS app for that moment, and Android reopens COROS a few seconds later, so the watch stays connected to it.

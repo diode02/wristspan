@@ -56,6 +56,8 @@ import java.util.function.LongFunction;
 public final class VoiceService extends Service {
     public static volatile String status = "";
     public static volatile boolean running;
+    /** True while the watch link is fully set up and can carry voice and notifications. */
+    public static volatile boolean linked;
     public static volatile String dndStatus = "Waiting for the watch";
     public static volatile String dndLastAction = "";
     private static final UUID DND_SERVICE = UUID.fromString("6e400001-b5a3-f393-e0a9-77656c6f6f70");
@@ -64,6 +66,8 @@ public final class VoiceService extends Service {
     public static volatile int notifications, voicePackets;
     private static final String TAG = "WatchVoice";
     private static final String ACTION_STOP = "dev.watchvoice.action.STOP_CAPTURE";
+    private static final String ACTION_RECONNECT = "dev.watchvoice.action.RECONNECT";
+    private static final String ACTION_TEST_NOTICE = "dev.watchvoice.action.TEST_NOTICE";
     private static final int NOTIFICATION_ID = 23;
     private static final int TAKEOVER_NOTIFICATION_ID = 24;
     private static final String TAKEOVER_CHANNEL = "voice_takeover";
@@ -81,6 +85,25 @@ public final class VoiceService extends Service {
                 .edit()
                 .putBoolean("enabled", requested)
                 .apply();
+    }
+
+    /** COROS watches advertise as "COROS …" or, for some APEX models, "APEX …". */
+    public static boolean corosName(String name) {
+        if (name == null) return false;
+        String normalized = name.toUpperCase(Locale.ROOT);
+        return normalized.contains("COROS") || normalized.contains("APEX");
+    }
+
+    /** Skips the retry wait; ignored while a recording is in progress. */
+    public static void reconnectNow(Context context) {
+        if (running) context.startService(
+                new Intent(context, VoiceService.class).setAction(ACTION_RECONNECT));
+    }
+
+    /** Shows a short test notification on the watch when the link is up. */
+    public static void sendTestNotice(Context context) {
+        if (running) context.startService(
+                new Intent(context, VoiceService.class).setAction(ACTION_TEST_NOTICE));
     }
 
     private HandlerThread thread;
@@ -264,6 +287,14 @@ public final class VoiceService extends Service {
             worker.post(() -> dnd.shutdownWhenClean(this::stopSelf));
             return START_NOT_STICKY;
         }
+        if (intent != null && running && ACTION_RECONNECT.equals(intent.getAction())) {
+            worker.post(this::skipRetryWait);
+            return START_STICKY;
+        }
+        if (intent != null && running && ACTION_TEST_NOTICE.equals(intent.getAction())) {
+            worker.post(() -> writeNotice(getString(R.string.watch_test_notice), 0));
+            return START_STICKY;
+        }
         if (!connectionRequested(this) || !canConnect()) {
             stopSelf();
             return START_NOT_STICKY;
@@ -374,13 +405,7 @@ public final class VoiceService extends Service {
             BluetoothManager manager = getSystemService(BluetoothManager.class);
             List<BluetoothDevice> matches = new ArrayList<>();
             for (BluetoothDevice device : manager.getConnectedDevices(BluetoothProfile.GATT)) {
-                String name = device.getName();
-                if (name != null) {
-                    String normalized = name.toUpperCase(Locale.ROOT);
-                    if (normalized.contains("COROS") || normalized.contains("APEX")) {
-                        matches.add(device);
-                    }
-                }
+                if (corosName(device.getName())) matches.add(device);
             }
             log("Connected COROS candidates: " + matches.size());
             if (matches.size() != 1) {
@@ -448,12 +473,21 @@ public final class VoiceService extends Service {
         scheduleRetry(R.string.watch_retrying);
     }
 
+    private void skipRetryWait() {
+        if (stopping || recording != null || linkReady) return;
+        log("Reconnect requested");
+        retryDelay.reset();
+        closeGatt();
+        connect();
+    }
+
     @SuppressLint("MissingPermission") // close must tolerate permission removal after connect.
     private void closeGatt() {
         worker.removeCallbacks(connectionTimeout);
         BluetoothGatt old = gatt;
         gatt = null; // Reject callbacks for this client before asking the platform to close it.
         linkReady = false;
+        linked = false;
         dndTx = dndRx = null;
         voiceReply = null;
         watchNotify = null;
@@ -566,6 +600,7 @@ public final class VoiceService extends Service {
                                 worker.removeCallbacks(connectionTimeout);
                                 retryDelay.reset();
                                 linkReady = true;
+                                linked = true;
                                 configureDnd(client);
                                 state(getString(R.string.watch_connected));
                             });
@@ -907,6 +942,7 @@ public final class VoiceService extends Service {
     public void onDestroy() {
         stopping = true;
         running = false;
+        linked = false;
         status = "";
         if (adapterListenerRegistered) unregisterReceiver(adapterListener);
         if (dndListenerRegistered) unregisterReceiver(dndListener);

@@ -8,10 +8,14 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <!-- Restores a requested watch connection after the phone restarts. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Status screen: one-tap prompt to keep the watch link running in the background. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="true" />
-    <!-- Lets Settings open Shizuku, or link to it, when voice takeover needs setup. -->
+    <!-- Lets Settings open Shizuku, or link to it, when voice takeover needs setup, and
+         lets the status screen check that the COROS app is installed and open it. -->
     <queries>
         <package android:name="moe.shizuku.privileged.api" />
+        <package android:name="com.yf.smart.coros.dist" />
     </queries>
 
     <application
@@ -23,6 +27,7 @@
         android:usesCleartextTraffic="false">
         <activity android:name=".ui.MainActivity" android:exported="false" />
         <activity android:name=".ui.SettingsActivity" android:exported="false" />
+        <activity android:name=".ui.StatusActivity" android:exported="false" />
         <activity-alias
             android:name="${applicationId}.MainActivity"
             android:exported="true"
