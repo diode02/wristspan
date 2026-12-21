@@ -10,6 +10,26 @@ Get `WristSpan.apk` from the [latest GitHub release](https://github.com/diode02/
 
 The public build installs separately from older Watch Voice and WristSpan debug builds. Those copies are not removed, and their data does not transfer automatically.
 
+## Requirements
+
+- An Android phone with **Android 13 or later**. Older versions can't install WristSpan.
+- A COROS watch that is connected in the COROS app. Keep COROS installed and signed in; WristSpan shares its Bluetooth connection.
+- A Groq API key for transcription and voice actions (see below).
+- For voice takeover, and with it timers, alarms, reminders and results on the watch: [Shizuku](https://shizuku.rikka.app/).
+
+| Android | Status |
+| --- | --- |
+| 12 and older | Not supported |
+| 13 and 14 | Expected to work, not yet tested on a device. Watch DND sync is not available |
+| 15 and 16 | Expected to work, including watch DND sync. Not yet tested on a device |
+| 17 | Tested on a Pixel with an APEX 4 |
+
+Every feature except watch DND sync uses only Android 13 APIs. DND sync needs Android 15 because older versions would change the phone's own Do Not Disturb instead of a WristSpan quiet rule.
+
+**Keep both apps running.** Some phone makers stop background apps to save battery, which breaks the watch connection. Set battery use to **Unrestricted** for both WristSpan and COROS. On Samsung, also add both to **Never sleeping apps**. On Xiaomi, allow **Autostart** for both. On OnePlus, allow **App auto-launch** and turn off battery optimization. [Don't kill my app](https://dontkillmyapp.com/) has steps for other brands. Open WristSpan once after installing, or it won't reconnect after a restart.
+
+**Shizuku** has to be started again after every phone restart unless the phone is rooted; WristSpan shows a notification when it's needed. On Xiaomi, turn on **USB debugging (Security settings)**; on OPPO and OnePlus with ColorOS, turn off **Permission monitoring** in developer options.
+
 ## Get started
 
 1. Keep the watch connected in COROS. In WristSpan, open the gear, then **Voice & AI**. Use **Get a Groq API key** to open the Groq Console, then add the key to enable transcription and voice actions. **Check connection** verifies the saved key without sending audio or transcripts. If Groq rejects the key or cannot be reached, WristSpan shows the problem and still saves recordings.
