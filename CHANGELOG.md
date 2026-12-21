@@ -6,15 +6,17 @@ WristSpan is in beta. Versions before 0.20 are listed on the [releases page](htt
 
 ## [Unreleased]
 
+## [0.23] - 2026-12-21
+
 ### Added
 
-- **Status screen.** A status icon next to Settings turns amber or red when something needs attention, and one banner names the most important problem. The Status screen checks Bluetooth, the COROS app, the watch link, the Groq key, voice takeover, notifications, battery use and Do Not Disturb access, each with a one-tap fix. It can also send a test notification to the watch, retry the connection without waiting, copy a status summary for bug reports, and open a prefilled bug report.
+- **Status screen.** A status icon next to Settings turns amber or red when something needs attention, and one banner names the most important problem. The Status screen checks Bluetooth, the COROS app, the watch link, the Groq key, the watch voice button, notifications, battery use and Do Not Disturb access, each with a one-tap fix. It can also send a test notification to the watch, retry the connection without waiting, copy a status summary for bug reports, and open a prefilled bug report.
 - WristSpan can ask Android to let it run unrestricted in the background (new permission: `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`), and can see whether the COROS app is installed.
 
 ### Fixed
 
 - If the phone's battery manager stops WristSpan, Android now restarts it and it reconnects to the watch by itself.
-- Settings warns when notifications are off, because WristSpan then can't tell you that voice takeover paused.
+- WristSpan warns when its notifications are off, because it then can't tell you that voice takeover paused.
 - Voice takeover no longer says "Install Shizuku" when a Shizuku variant under another name is already running.
 
 ### Changed
@@ -61,6 +63,7 @@ WristSpan is in beta. Versions before 0.20 are listed on the [releases page](htt
 
 - WristSpan is now licensed under the GNU General Public License v3.0 or later.
 
+[0.23]: https://github.com/diode02/wristspan/releases/tag/v0.23
 [0.22]: https://github.com/diode02/wristspan/releases/tag/v0.22
 [0.21]: https://github.com/diode02/wristspan/releases/tag/v0.21
 [0.20]: https://github.com/diode02/wristspan/releases/tag/v0.20
