@@ -42,7 +42,7 @@ All three voice characteristics sit in service `dc522617-9a51-4bbf-b0e0-d3c538b3
 | Intent result | 2 = session, 3 = `2`, 4 = intent ID, 5 = slot block (below) | Watch runs its own action and shows its own screen |
 | Tip | 2 = session, optional 4 = intent ID, 5 = `"<title id>,<body id>"` | Watch shows a preset screen. Seen: `sid_notice_voice_intenttip,va_no_intent_tip` (the **"try again"** screen) and `…,va_open_daily_tip` (intent `6`) |
 
-Tips name strings stored on the watch; they are not free text. An unknown ID shows a generic "what you can say" help screen, and the watch then starts listening again, just as after "try again". WristSpan never sends tips.
+Tips name strings stored on the watch; they are not free text. An unknown ID shows a generic "what you can say" help screen, and the watch then starts listening again, just as after "try again". WristSpan sends only two tips, both preset by the watch for "say a time": `vc_set_alarm_tip,vc_set_alarmtime_tip` (intent 1) and `vc_set_reminder_tip,va_daily_note_tip` (intent 255), when an alarm or reminder has no usable time.
 
 ### Intent results
 
@@ -65,7 +65,7 @@ c3 00 02 12 00  10 ac02  18 02  20 0d  2a 09  07 0a05 088f02 1078 00  83
 | Alarm | 1 | 1 `time`, 259 `week_repeat` (no value for a one-off alarm) |
 | Reminder | 255 | 1 `time`, 2 `note` (text) |
 
-Times are seconds since 2014-01-01 00:00 UTC. For alarms and reminders the watch shows a confirmation screen. Only the timer is implemented in WristSpan.
+Times are seconds since 2014-01-01 00:00 UTC. For alarms and reminders the watch shows a confirmation screen. WristSpan implements all three; its encoders reproduce the captured COROS frames byte for byte (see `CorosVoiceWireTest`). A reminder note is sent as text after the slot list, with slot 2 holding its byte length; with no note only slot 1 is sent.
 
 The watch replies to each write on handle 0x48 with a short ack: `c3 00 01 01 02` for text and end, and `c3 00 01 02 03` after an intent result.
 

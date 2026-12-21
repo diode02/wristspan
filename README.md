@@ -1,6 +1,6 @@
 # WristSpan
 
-WristSpan is an unofficial Android companion for COROS watches. It captures voice recordings, adds shopping items from voice, can stop the COROS app from answering the watch's voice button and start watch timers by voice, and syncs Do Not Disturb on supported devices. It runs alongside the COROS app and is not affiliated with or endorsed by COROS.
+WristSpan is an unofficial Android companion for COROS watches. It captures voice recordings, adds shopping items from voice, can stop the COROS app from answering the watch's voice button and set watch timers, alarms and reminders by voice, and syncs Do Not Disturb on supported devices. It runs alongside the COROS app and is not affiliated with or endorsed by COROS.
 
 WristSpan is in **beta**. It has been tested on a COROS APEX 4 with a Pixel phone. Please [report problems](https://github.com/diode02/wristspan/issues), including your watch model and Android version.
 
@@ -28,6 +28,10 @@ COROS also hears the watch's voice button. When it doesn't understand a command,
 Voice takeover needs [Shizuku](https://shizuku.rikka.app/), a free app that lets WristSpan close COROS without root. To set it up, open the gear, then **Watch & modes**, and turn on **Take over watch voice**. WristSpan then shows the next step: install Shizuku, start it, and allow WristSpan.
 
 With voice takeover on, press the watch's digital dial when you finish speaking. WristSpan also starts the watch's own **timer**: say "Set a timer for 10 minutes" or "Timer one hour thirty", press the dial, and the watch shows its timer. Timers can run from 1 second to just under 24 hours.
+
+Alarms and reminders work the same way. "Set an alarm for 7 am" sets a one-off alarm for the next 7:00; the watch shows a short countdown in which you can cancel it. "Remind me at 5 pm to call mum", "Remind me tomorrow at 9 about the dentist" or "Remind me in 20 minutes to check the oven" opens the watch's reminder screen, where you confirm or delete it. Times use the phone's clock and time zone. If you leave out the time ("Remind me to call mum"), nothing is set and the watch shows its own hint about saying a time.
+
+Shopping understands lists and everyday wording: "Add milk, eggs and bread" adds three items, and "We need bananas" or "Get some oat milk" also work.
 
 Shizuku has to be started again after every phone restart. If voice takeover is on but can't work, WristSpan shows a notification; tap it to fix the setup. Until then, recordings still work, but COROS may ask you to try again. Voice takeover is off by default.
 

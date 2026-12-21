@@ -2,6 +2,7 @@ package dev.watchvoice.capture;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.UUID;
 
 /** Phone-to-watch voice replies observed from COROS (see docs/coros-protocol.md). */
@@ -9,7 +10,14 @@ final class CorosVoiceWire {
     static final UUID SERVICE = UUID.fromString("dc522617-9a51-4bbf-b0e0-d3c538b30c60");
     static final UUID REPLY = UUID.fromString("92a5f7a4-5e4b-4133-a06c-8010132eb798");
     static final int STATE_TEXT = 3, STATE_DONE = 4, STATE_RESULT = 2;
-    static final int INTENT_TIMER = 13, SLOT_TIMER_DURATION = 271;
+    static final int INTENT_ALARM = 1, INTENT_TIMER = 13, INTENT_REMINDER = 255;
+    static final int SLOT_TIME = 1, SLOT_NOTE = 2, SLOT_WEEK_REPEAT = 259;
+    static final int SLOT_TIMER_DURATION = 271;
+    /** The watch's own "how to say an alarm or reminder time" help screens. */
+    static final String TIP_ALARM_TIME = "vc_set_alarm_tip,vc_set_alarmtime_tip";
+    static final String TIP_REMINDER_TIME = "vc_set_reminder_tip,va_daily_note_tip";
+    /** 2014-01-01 00:00 UTC, the watch's time origin. */
+    static final long WATCH_EPOCH = 1388534400L;
     /** Longest timer WristSpan sends: 23 h 59 min 59 s. */
     static final int MAX_TIMER_SECONDS = 24 * 3600 - 1;
     /** Keeps a reply frame well inside the link MTU COROS negotiates. */
@@ -29,27 +37,86 @@ final class CorosVoiceWire {
     static byte[] timer(long session, int seconds) {
         if (seconds < 1 || seconds > MAX_TIMER_SECONDS)
             throw new IllegalArgumentException("Timer out of range");
-        ByteArrayOutputStream slot = new ByteArrayOutputStream();
-        slot.write(0x08);
-        varint(slot, SLOT_TIMER_DURATION);
-        slot.write(0x10);
-        varint(slot, seconds);
-        ByteArrayOutputStream slots = new ByteArrayOutputStream();
-        slots.write(0x0a);
-        varint(slots, slot.size());
-        slots.write(slot.toByteArray(), 0, slot.size());
-        // Slot block: list length, slot list, then text length (no text).
+        return result(session, INTENT_TIMER, new long[][] {{SLOT_TIMER_DURATION, seconds}}, "");
+    }
+
+    /** Sets a one-off watch alarm. The watch shows it with a short countdown to cancel. */
+    static byte[] alarm(long session, Instant at) {
+        return result(
+                session,
+                INTENT_ALARM,
+                new long[][] {{SLOT_TIME, watchTime(at)}, {SLOT_WEEK_REPEAT}},
+                "");
+    }
+
+    /** Creates a watch reminder. The watch asks the user to confirm or delete it. */
+    static byte[] reminder(long session, Instant at, String note) {
+        String text = fit(note, MAX_TEXT_BYTES);
+        int length = text.getBytes(StandardCharsets.UTF_8).length;
+        long[][] slots =
+                length == 0
+                        ? new long[][] {{SLOT_TIME, watchTime(at)}}
+                        : new long[][] {{SLOT_TIME, watchTime(at)}, {SLOT_NOTE, length}};
+        return result(session, INTENT_REMINDER, slots, text);
+    }
+
+    /**
+     * Shows one of the watch's own help screens for an intent, such as how to say a reminder
+     * time. Tips are string IDs stored on the watch, never free text.
+     */
+    static byte[] tip(long session, int intent, String tip) {
+        if (!TIP_ALARM_TIME.equals(tip) && !TIP_REMINDER_TIME.equals(tip))
+            throw new IllegalArgumentException("Unknown tip");
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        out.write(0x10);
+        varint(out, session);
+        out.write(0x20);
+        varint(out, intent);
+        byte[] bytes = tip.getBytes(StandardCharsets.US_ASCII);
+        out.write(0x2a);
+        varint(out, bytes.length);
+        out.write(bytes, 0, bytes.length);
+        return frame(out.toByteArray());
+    }
+
+    /** Watch times are seconds since 2014-01-01 00:00 UTC. */
+    static long watchTime(Instant at) {
+        long seconds = at.getEpochSecond() - WATCH_EPOCH;
+        if (seconds < 0) throw new IllegalArgumentException("Time before the watch epoch");
+        return seconds;
+    }
+
+    /**
+     * Intent result: field 5 is a slot block, {@code <slot list length> <slot list> <text length>
+     * <text>}. Each slot is {id} or {id, value}; a text slot's value is its text's byte length.
+     */
+    private static byte[] result(long session, int intent, long[][] slots, String text) {
+        ByteArrayOutputStream list = new ByteArrayOutputStream();
+        for (long[] slot : slots) {
+            ByteArrayOutputStream entry = new ByteArrayOutputStream();
+            entry.write(0x08);
+            varint(entry, slot[0]);
+            if (slot.length > 1) {
+                entry.write(0x10);
+                varint(entry, slot[1]);
+            }
+            list.write(0x0a);
+            varint(list, entry.size());
+            list.write(entry.toByteArray(), 0, entry.size());
+        }
+        byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
         ByteArrayOutputStream block = new ByteArrayOutputStream();
-        block.write(slots.size());
-        block.write(slots.toByteArray(), 0, slots.size());
-        block.write(0);
+        varint(block, list.size());
+        block.write(list.toByteArray(), 0, list.size());
+        varint(block, bytes.length);
+        block.write(bytes, 0, bytes.length);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         out.write(0x10);
         varint(out, session);
         out.write(0x18);
         varint(out, STATE_RESULT);
         out.write(0x20);
-        varint(out, INTENT_TIMER);
+        varint(out, intent);
         out.write(0x2a);
         varint(out, block.size());
         out.write(block.toByteArray(), 0, block.size());

@@ -10,7 +10,8 @@ import org.junit.Test;
 
 public final class VoiceActionTimerTest {
     private static VoiceAction.Decision parse(String decision) throws JSONException {
-        return VoiceAction.parse("{\"decision\":" + decision + "}");
+        return VoiceAction.parse("{\"decision\":" + decision + "}",
+                java.time.LocalDateTime.of(2026, 12, 21, 14, 5));
     }
 
     private static void reject(String decision) {

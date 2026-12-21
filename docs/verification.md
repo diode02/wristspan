@@ -24,6 +24,10 @@ Run the [Gradle and hook checks](development.md#setup-and-checks) relevant to th
 - With takeover ready, repeat the request: the recording is captured, no "try again" screen appears, and the watch does not start listening again on its own. The diagnostic log should show `VOICE_TAKEOVER stopped COROS result=0`. Check that COROS reconnects to the watch afterwards.
 - While speaking with takeover ready, the watch shows **Press the dial to finish** under its own Listening label. Pressing the dial shows a loading symbol and then closes the screen. A recording longer than 30 s ends on its own.
 - Say "Set a timer for 2 minutes" and press the dial: the watch shows its own 2-minute timer, and the Inbox entry says **Timer on watch: 2 min**. A timer without a length, or with takeover off, must not send anything from WristSpan.
+- Say "Set an alarm for 7 am": the watch shows the alarm for 07:00 with its cancel countdown, and the Inbox says **Alarm sent to watch**. Cancel it on the watch if you don't want it.
+- Say "Remind me at 5 pm to call mum": the watch shows its reminder confirm screen with the next 17:00 and "Call mum". Delete it on the watch after the check. "Remind me in 2 minutes" sets a reminder two minutes ahead.
+- Say "Remind me to call mum" with no time: nothing is set, the watch shows its reminder hint, and the Inbox says **Reminder needs a time**.
+- Say "Add milk, eggs and bread": three separate shopping items are added.
 - Stop Shizuku while connected: the "Voice takeover is paused" notification should appear after about 10 seconds, open Settings when tapped, and clear once Shizuku is started again.
 - Restart the phone with WristSpan connected and without opening it: the connection should come back, followed by the paused notification until Shizuku is started. After **Disconnect** and a restart, WristSpan should stay stopped.
 

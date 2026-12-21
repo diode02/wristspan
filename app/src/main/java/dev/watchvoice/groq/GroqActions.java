@@ -13,12 +13,19 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.TextStyle;
+import java.time.temporal.ChronoUnit;
+import java.util.Locale;
 
 public final class GroqActions {
     static final String MODEL = "openai/gpt-oss-20b";
+    private static final DateTimeFormatter MINUTE =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm", Locale.ROOT);
     static final String ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
 
-    static JSONObject request(String transcript) throws JSONException {
+    static JSONObject request(String transcript, LocalDateTime now) throws JSONException {
         return new JSONObject()
                 .put("model", MODEL)
                 .put("reasoning_effort", "low")
@@ -37,6 +44,13 @@ public final class GroqActions {
                                                         "content",
                                                         new JSONObject()
                                                                 .put("transcript", transcript)
+                                                                .put("now", now.format(MINUTE))
+                                                                .put(
+                                                                        "weekday",
+                                                                        now.getDayOfWeek()
+                                                                                .getDisplayName(
+                                                                                        TextStyle.FULL,
+                                                                                        Locale.ENGLISH))
                                                                 .toString())))
                 .put(
                         "response_format",
@@ -50,7 +64,7 @@ public final class GroqActions {
                                                 .put("schema", VoiceAction.responseSchema())));
     }
 
-    static VoiceAction.Decision response(String body) throws JSONException {
+    static VoiceAction.Decision response(String body, LocalDateTime now) throws JSONException {
         JSONArray choices = new JSONObject(body).getJSONArray("choices");
         if (choices.length() != 1) throw new JSONException("Expected one decision");
         JSONObject choice = choices.getJSONObject(0);
@@ -60,12 +74,14 @@ public final class GroqActions {
         if (!message.isNull("refusal")) throw new JSONException("Model returned no decision");
         Object content = message.get("content");
         if (!(content instanceof String)) throw new JSONException("Decision is not text");
-        return VoiceAction.parse((String) content);
+        return VoiceAction.parse((String) content, now);
     }
 
     public static VoiceAction.Decision classify(Context context, String transcript)
             throws Exception {
-        byte[] body = request(transcript).toString().getBytes(StandardCharsets.UTF_8);
+        // Resolve times against the phone clock the request was made with.
+        LocalDateTime now = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES);
+        byte[] body = request(transcript, now).toString().getBytes(StandardCharsets.UTF_8);
         String key = GroqSpeech.key(context);
         HttpURLConnection conn = (HttpURLConnection) new URL(ENDPOINT).openConnection();
         conn.setInstanceFollowRedirects(false);
@@ -90,7 +106,7 @@ public final class GroqActions {
                         throw new GroqHealth.Failure(GroqHealth.REQUEST_FAILED);
                     out.write(buffer, 0, n);
                 }
-                VoiceAction.Decision decision = response(new String(out.toByteArray(), StandardCharsets.UTF_8));
+                VoiceAction.Decision decision = response(new String(out.toByteArray(), StandardCharsets.UTF_8), now);
                 GroqSpeech.recordHealth(context, key, GroqHealth.CONNECTED);
                 return decision;
             }
