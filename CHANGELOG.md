@@ -4,6 +4,16 @@ Notable changes to WristSpan. The format follows [Keep a Changelog](https://keep
 
 WristSpan is in beta. Versions before 0.20 are listed on the [releases page](https://github.com/diode02/wristspan/releases).
 
+## [Unreleased]
+
+### Added
+
+- **Watch alarms and reminders by voice.** With voice takeover on, "Set an alarm for 7 am" sets a one-off watch alarm, and "Remind me at 5 pm to call mum" or "Remind me in 20 minutes to check the oven" opens the watch's reminder screen to confirm. Without a time, the watch shows its own hint and nothing is set.
+
+### Changed
+
+- Shopping understands lists and everyday wording: "Add milk, eggs and bread" adds three items, and "We need bananas" works too.
+
 ## [0.21] - 2026-12-20
 
 ### Added

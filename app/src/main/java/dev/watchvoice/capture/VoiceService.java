@@ -51,6 +51,7 @@ import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.LongFunction;
 
 public final class VoiceService extends Service {
     public static volatile String status = "";
@@ -691,7 +692,7 @@ public final class VoiceService extends Service {
         File metadata = new File(RecordingFiles.directory(this), basename + ".json");
         final int count = packets, gaps = missing, frames = writer.frameCount();
         final boolean complete = beganAtStart && gaps == 0 && "Complete".equals(reason);
-        final boolean usableForShopping =
+        final boolean usableForActions =
                 beganAtStart
                         && gaps == 0
                         && ("Complete".equals(reason) || "Cancelled on watch".equals(reason));
@@ -727,7 +728,7 @@ public final class VoiceService extends Service {
                             + " complete="
                             + complete);
             RecordingProcessor.Progress progress = startReplies();
-            decoder.execute(() -> processor.process(output, usableForShopping, progress));
+            decoder.execute(() -> processor.process(output, usableForActions, progress));
         } catch (Exception e) {
             log("Could not save recording: " + e.getMessage());
             if (linkReady && !stopping) state(getString(R.string.watch_capture_save_failed));
@@ -777,15 +778,21 @@ public final class VoiceService extends Service {
         return new RecordingProcessor.Progress() {
             private volatile boolean answered;
 
-            @Override public boolean timer(int seconds) {
-                if (closed || target != replySession || seconds < 1
-                        || seconds > CorosVoiceWire.MAX_TIMER_SECONDS) return false;
-                answered = true;
+            @Override public boolean answer(String label, LongFunction<byte[]> frame) {
+                if (closed || answered || target != replySession) return false;
                 byte[] done = CorosVoiceWire.done(target);
-                byte[] result = CorosVoiceWire.timer(target, seconds);
+                byte[] result;
+                try {
+                    result = frame.apply(target);
+                } catch (IllegalArgumentException e) {
+                    log("VOICE_REPLY " + label + " rejected");
+                    return false;
+                }
+                answered = true;
+                // COROS sends "done", then the result about 70 ms later.
                 worker.post(() -> {
                     sendReply(target, "done", done, 0);
-                    worker.postDelayed(() -> sendReply(target, "timer", result, 0), 70);
+                    worker.postDelayed(() -> sendReply(target, label, result, 0), 70);
                 });
                 return true;
             }

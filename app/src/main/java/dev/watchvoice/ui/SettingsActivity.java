@@ -245,7 +245,7 @@ public final class SettingsActivity extends Activity {
         views.pad(takeoverStatus, 0, 3, 0, 7);
         card.addView(takeoverStatus);
         card.addView(views.label(
-                "Stops the COROS app while the watch listens, so only WristSpan answers and the watch does not ask you to try again. Android restarts COROS within seconds. COROS voice commands such as timers stop working. Requires Shizuku.",
+                "Stops the COROS app while the watch listens, so only WristSpan answers and the watch does not ask you to try again. Android restarts COROS within seconds. WristSpan then handles timers, alarms and reminders itself; other COROS voice commands stop working. Requires Shizuku.",
                 13, views.muted()));
         shizukuOpen = addAction(card, "Open Shizuku", this::openShizuku);
         shizukuAccess = addAction(card, "Allow in Shizuku",

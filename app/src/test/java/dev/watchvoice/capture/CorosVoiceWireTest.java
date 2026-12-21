@@ -2,6 +2,7 @@ package dev.watchvoice.capture;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import java.nio.charset.StandardCharsets;
@@ -59,5 +60,37 @@ public final class CorosVoiceWireTest {
         for (int i = 0; i < hexBody.length(); i += 2)
             sum += Integer.parseInt(hexBody.substring(i, i + 2), 16);
         return String.format("%02x", sum & 255);
+    }
+
+    // Times from capture 2026-12-20e: 07:00 and 17:00 on 2026-12-21 at UTC+2.
+    private static final java.time.Instant SEVEN_AM = java.time.Instant.parse("2026-12-21T05:00:00Z");
+    private static final java.time.Instant FIVE_PM = java.time.Instant.parse("2026-12-21T15:00:00Z");
+
+    @Test public void encodesAlarmLikeCoros() {
+        assertEquals(409294800L, CorosVoiceWire.watchTime(SEVEN_AM));
+        assertEquals("c300021a0010ac02180220012a110f0a08080110d0af95c3010a0308830200fc",
+                CorosVoiceWire.hex(CorosVoiceWire.alarm(300, SEVEN_AM)));
+    }
+
+    @Test public void encodesReminderLikeCoros() {
+        assertEquals("c30002240010ac02180220ff012a1a100a08080110f0c897c3010a04080210080843616c6c"
+                        + "206d6f6dcd",
+                CorosVoiceWire.hex(CorosVoiceWire.reminder(300, FIVE_PM, "Call mom")));
+        assertEquals("c30002160010ac02180220ff012a0c0a0a08080110f0c897c301008e",
+                CorosVoiceWire.hex(CorosVoiceWire.reminder(300, FIVE_PM, "  ")));
+    }
+
+    @Test public void encodesKnownTipsOnly() {
+        assertEquals("c300012d10ac0220ff012a2576635f7365745f72656d696e6465725f7469702c76615f6461"
+                        + "696c795f6e6f74655f74697076",
+                CorosVoiceWire.hex(CorosVoiceWire.tip(300, CorosVoiceWire.INTENT_REMINDER,
+                        CorosVoiceWire.TIP_REMINDER_TIME)));
+        assertThrows(IllegalArgumentException.class,
+                () -> CorosVoiceWire.tip(300, 255, "Call mum,now"));
+    }
+
+    @Test public void rejectsTimesBeforeTheWatchEpoch() {
+        assertThrows(IllegalArgumentException.class,
+                () -> CorosVoiceWire.alarm(1, java.time.Instant.parse("2013-12-31T23:59:59Z")));
     }
 }

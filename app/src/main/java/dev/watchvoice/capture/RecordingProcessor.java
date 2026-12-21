@@ -18,7 +18,13 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 import java.util.function.Consumer;
+import java.util.function.LongFunction;
 
 /** Runs on the processing executor. Never holds the file lock during network calls. */
 final class RecordingProcessor {
@@ -40,17 +46,20 @@ final class RecordingProcessor {
 
         default void outcome(String text) {}
 
-        /** Asks the watch to start its own timer. Returns false if the watch can't be reached. */
-        default boolean timer(int seconds) {
+        /**
+         * Ends the watch session with the watch's own action or help screen, built for the
+         * session ID. Returns false if WristSpan is not answering the watch.
+         */
+        default boolean answer(String label, LongFunction<byte[]> frame) {
             return false;
         }
     }
 
-    void process(File output, boolean usableForShopping) {
-        process(output, usableForShopping, Progress.NONE);
+    void process(File output, boolean usableForActions) {
+        process(output, usableForActions, Progress.NONE);
     }
 
-    void process(File output, boolean usableForShopping, Progress progress) {
+    void process(File output, boolean usableForActions, Progress progress) {
         File scratch = null;
         try {
             if (!output.isFile()) return;
@@ -97,41 +106,13 @@ final class RecordingProcessor {
                     String performedAction = null;
                     if (result.text.isEmpty()) outcome = "No speech recognized";
                     else if (routeError != null) outcome = routeError + "; transcript saved";
-                    else if (!usableForShopping) outcome = "Interrupted recording; no action taken";
+                    else if (!usableForActions) outcome = "Interrupted recording; no action taken";
                     else if (decision == null || decision.action == VoiceAction.NONE)
                         outcome = "No supported action found";
                     else {
-                        switch (decision.action) {
-                            case SHOPPING_ADD:
-                                try {
-                                    List<String> added =
-                                            ShoppingStore.addAll(
-                                                    context, decision.items, output.getName());
-                                    if (!added.isEmpty())
-                                        performedAction = RecordingLinks.SHOPPING_ADD;
-                                    outcome =
-                                            added.isEmpty()
-                                                    ? "Already on your shopping list"
-                                                    : "Added: " + String.join(", ", added);
-                                } catch (Exception e) {
-                                    outcome = "Could not add shopping items; transcript saved";
-                                    log.accept(
-                                            "Shopping save failed: "
-                                                    + e.getClass().getSimpleName());
-                                }
-                                break;
-                            case TIMER_START:
-                                if (progress.timer(decision.seconds)) {
-                                    performedAction = VoiceAction.TIMER_START.id;
-                                    outcome = "Timer on watch: "
-                                            + VoiceAction.duration(decision.seconds);
-                                } else {
-                                    outcome = "Timer not sent to the watch";
-                                }
-                                break;
-                            default:
-                                outcome = "No supported action found";
-                        }
+                        Performed performed = perform(decision, output, progress);
+                        outcome = performed.outcome;
+                        performedAction = performed.action;
                     }
                     SpeechEngine.lastAction = outcome;
                     saveSpeech(output, result, decision, performedAction, outcome, routeError);
@@ -173,6 +154,81 @@ final class RecordingProcessor {
                 new File(scratch.getPath() + ".partial").delete();
             }
         }
+    }
+
+    /** What an action did: the outcome shown in the app, and the action ID if it ran. */
+    private record Performed(String action, String outcome) {}
+
+    /** Runs a validated decision. Called under the file lock; watch writes are only queued. */
+    private Performed perform(VoiceAction.Decision decision, File output, Progress progress) {
+        switch (decision.action) {
+            case SHOPPING_ADD:
+                try {
+                    List<String> added =
+                            ShoppingStore.addAll(context, decision.items, output.getName());
+                    return added.isEmpty()
+                            ? new Performed(null, "Already on your shopping list")
+                            : new Performed(
+                                    RecordingLinks.SHOPPING_ADD,
+                                    "Added: " + String.join(", ", added));
+                } catch (Exception e) {
+                    log.accept("Shopping save failed: " + e.getClass().getSimpleName());
+                    return new Performed(null, "Could not add shopping items; transcript saved");
+                }
+            case TIMER_START: {
+                int seconds = decision.seconds;
+                return progress.answer("timer", s -> CorosVoiceWire.timer(s, seconds))
+                        ? new Performed(
+                                decision.action.id,
+                                "Timer on watch: " + VoiceAction.duration(seconds))
+                        : new Performed(null, "Timer not sent to the watch");
+            }
+            case ALARM_SET: {
+                Instant at = decision.at.atZone(ZoneId.systemDefault()).toInstant();
+                return progress.answer("alarm", s -> CorosVoiceWire.alarm(s, at))
+                        ? new Performed(
+                                decision.action.id, "Alarm sent to watch: " + when(decision.at))
+                        : new Performed(null, "Alarm not sent to the watch");
+            }
+            case REMINDER_SET: {
+                if (!decision.at.isAfter(LocalDateTime.now())) {
+                    tip(progress, VoiceAction.REMINDER_SET);
+                    return new Performed(null, "Reminder time has already passed");
+                }
+                Instant at = decision.at.atZone(ZoneId.systemDefault()).toInstant();
+                String note = decision.note;
+                String label = when(decision.at) + (note.isEmpty() ? "" : " – " + note);
+                return progress.answer("reminder", s -> CorosVoiceWire.reminder(s, at, note))
+                        ? new Performed(decision.action.id, "Reminder sent to watch: " + label)
+                        : new Performed(null, "Reminder not sent to the watch");
+            }
+            case MISSING_TIME:
+                tip(progress, decision.missing);
+                return new Performed(
+                        null,
+                        decision.missing == VoiceAction.TIMER_START
+                                ? "Timer needs a length"
+                                : decision.missing == VoiceAction.ALARM_SET
+                                        ? "Alarm needs a time"
+                                        : "Reminder needs a time");
+            default:
+                return new Performed(null, "No supported action found");
+        }
+    }
+
+    /** Shows the watch's own "say a time" help for alarms and reminders. */
+    private static void tip(Progress progress, VoiceAction missing) {
+        if (missing == VoiceAction.ALARM_SET)
+            progress.answer("alarm tip", s -> CorosVoiceWire.tip(
+                    s, CorosVoiceWire.INTENT_ALARM, CorosVoiceWire.TIP_ALARM_TIME));
+        else if (missing == VoiceAction.REMINDER_SET)
+            progress.answer("reminder tip", s -> CorosVoiceWire.tip(
+                    s, CorosVoiceWire.INTENT_REMINDER, CorosVoiceWire.TIP_REMINDER_TIME));
+    }
+
+    /** "Mon 21 Dec, 17:00" in the phone's language. */
+    private static String when(LocalDateTime at) {
+        return at.format(DateTimeFormatter.ofPattern("EEE d MMM, HH:mm", Locale.getDefault()));
     }
 
     private static void saveSpeech(
