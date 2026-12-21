@@ -285,14 +285,17 @@ public final class VoiceService extends Service {
             registerReceiver(
                     adapterListener,
                     new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED),
-                    Context.RECEIVER_EXPORTED);
+                    // A protected system broadcast: other apps can't send it to us.
+                    Context.RECEIVER_NOT_EXPORTED);
             adapterListenerRegistered = true;
             running = true;
             notifications = 0;
             voicePackets = 0;
             worker.post(reconnect);
         }
-        return START_NOT_STICKY;
+        // If a battery manager kills the process, let Android restart the connection. A
+        // restart arrives with no intent and goes through the same checks above.
+        return START_STICKY;
     }
 
     public static void requestDisconnect(Context context) {

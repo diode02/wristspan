@@ -4,6 +4,18 @@ Notable changes to WristSpan. The format follows [Keep a Changelog](https://keep
 
 WristSpan is in beta. Versions before 0.20 are listed on the [releases page](https://github.com/diode02/wristspan/releases).
 
+## [Unreleased]
+
+### Fixed
+
+- If the phone's battery manager stops WristSpan, Android now restarts it and it reconnects to the watch by itself.
+- Settings warns when notifications are off, because WristSpan then can't tell you that voice takeover paused.
+- Voice takeover no longer says "Install Shizuku" when a Shizuku variant under another name is already running.
+
+### Changed
+
+- WristSpan only listens for the system's own Bluetooth on/off broadcasts.
+
 ## [0.22] - 2026-12-21
 
 ### Added

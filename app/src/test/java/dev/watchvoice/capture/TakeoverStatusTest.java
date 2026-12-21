@@ -62,6 +62,11 @@ public final class TakeoverStatusTest {
                 TakeoverStatus.forSettings(true, true, Access.GRANTED, false, "Ready"));
         assertEquals(TakeoverStatus.READY,
                 TakeoverStatus.forSettings(true, true, Access.GRANTED, true, TakeoverStatus.READY));
+        // A Shizuku fork under another package: the server runs, so don't ask to install.
+        assertEquals(TakeoverStatus.READY,
+                TakeoverStatus.forSettings(true, false, Access.GRANTED, true, TakeoverStatus.READY));
+        assertEquals(TakeoverStatus.NEEDS_PERMISSION,
+                TakeoverStatus.forSettings(true, false, Access.NEEDS_PERMISSION, true, "x"));
     }
 
     @Test public void settingsButtonsMatchTheMissingStep() {

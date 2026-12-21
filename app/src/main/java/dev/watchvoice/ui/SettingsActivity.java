@@ -59,7 +59,8 @@ public final class SettingsActivity extends Activity {
     private LinearLayout dndOptions, advancedDnd;
     private static final int REQUEST_SHIZUKU = 41;
     private TextView takeoverStatus;
-    private Button shizukuAccess, shizukuOpen;
+    private Button shizukuAccess, shizukuOpen, notificationsOn;
+    private TextView notificationsOff;
     private static final String SHIZUKU_PACKAGE = "moe.shizuku.privileged.api";
     private final Shizuku.OnRequestPermissionResultListener shizukuResult =
             (code, result) -> updateWatch();
@@ -247,6 +248,12 @@ public final class SettingsActivity extends Activity {
         card.addView(views.label(
                 "Stops the COROS app while the watch listens, so only WristSpan answers and the watch does not ask you to try again. Android restarts COROS within seconds. WristSpan then handles timers, alarms and reminders itself; other COROS voice commands stop working. Requires Shizuku.",
                 13, views.muted()));
+        notificationsOff = views.label(
+                "Notifications are off, so WristSpan can't tell you when voice takeover pauses.",
+                14, views.text());
+        views.pad(notificationsOff, 0, 3, 0, 3);
+        card.addView(notificationsOff);
+        notificationsOn = addAction(card, "Turn on notifications", this::openNotificationSettings);
         shizukuOpen = addAction(card, "Open Shizuku", this::openShizuku);
         shizukuAccess = addAction(card, "Allow in Shizuku",
                 () -> Shizuku.requestPermission(REQUEST_SHIZUKU));
@@ -258,6 +265,16 @@ public final class SettingsActivity extends Activity {
 
     private Intent shizukuLaunch() {
         return getPackageManager().getLaunchIntentForPackage(SHIZUKU_PACKAGE);
+    }
+
+    private void openNotificationSettings() {
+        try {
+            startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, "Open Android Settings → Apps → WristSpan → Notifications",
+                    Toast.LENGTH_LONG).show();
+        }
     }
 
     private void openShizuku() {
@@ -283,6 +300,10 @@ public final class SettingsActivity extends Activity {
         shizukuOpen.setVisibility(TakeoverStatus.needsShizukuApp(enabled, access)
                 ? View.VISIBLE : View.GONE);
         shizukuOpen.setText(installed ? "Open Shizuku" : "Get Shizuku");
+        boolean silenced = enabled
+                && !getSystemService(NotificationManager.class).areNotificationsEnabled();
+        notificationsOff.setVisibility(silenced ? View.VISIBLE : View.GONE);
+        notificationsOn.setVisibility(silenced ? View.VISIBLE : View.GONE);
         takeoverStatus.setText(TakeoverStatus.forSettings(enabled, installed, access,
                 VoiceService.running, CorosTakeover.status));
     }
