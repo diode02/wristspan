@@ -91,8 +91,20 @@ These apply when voice takeover has stopped COROS for the session:
 
 - The watch closes a session after about 8 s without any phone reply (state `4`, then `2`). Replies sent after that are acknowledged but not shown. **An ack does not mean the watch displayed anything.**
 - Sending partial text about once a second while audio arrives keeps the session open. The text appears under the watch's own "Listening" label.
-- Pressing the digital dial ends recording: the watch sends state `2`, shows a loading symbol and waits. Text sent after that is not shown; a `done` closes the screen, and an intent result shows the action screen.
+- Pressing the digital dial ends recording: the watch sends state `2`, shows a loading symbol and waits. Text sent after that is not shown. After `done` the loading screen stays for about 7 s and then closes (state `4`); an intent result or tip replaces it at once with the watch's own screen. The back button closes it at once too, but cancels the session. No-slot intent results for intents 0 or 9, and phone states 2, 5 or 6, did not close it sooner. The preset tip `sid_notice_command_not_supported,va_open_sport_tip` (intent 5) closes it in 1–2 s with "Command not supported".
 - Android restarts COROS within seconds, and about 10 s into a long session it rejoins and answers "try again". WristSpan stops COROS again every 6 s while audio is still arriving.
+
+## Phone notifications (handle 0x28)
+
+COROS forwards phone notifications by writing one frame per notification on `6e400002…7f7f70` (write without response; the watch does not acknowledge them):
+
+```
+79 <packets left> ff | 00 <len> package | 10 <len> app name | 20 <len> "title:text" | 30 01 <flag> | 00
+```
+
+Fields are a tag byte, a length byte and the bytes. Long notifications span several packets of up to 240 bytes: the second byte counts down to `00`, and continuation packets use `7f` in place of `ff`. The flag is `00` for ordinary messages; `06` and `11` (calls) were also seen. Any package name is accepted, including one COROS was never told about.
+
+**The watch drops notifications while its voice screen is open**, including the loading screen after `done`. WristSpan therefore waits for the watch to report state `4` before sending one.
 
 ## Why WristSpan stops COROS instead of answering
 
