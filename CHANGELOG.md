@@ -6,6 +6,11 @@ WristSpan is in beta. Versions before 0.20 are listed on the [releases page](htt
 
 ## [Unreleased]
 
+### Added
+
+- **Status screen.** A status icon next to Settings turns amber or red when something needs attention, and one banner names the most important problem. The Status screen checks Bluetooth, the COROS app, the watch link, the Groq key, voice takeover, notifications, battery use and Do Not Disturb access, each with a one-tap fix. It can also send a test notification to the watch, retry the connection without waiting, copy a status summary for bug reports, and open a prefilled bug report.
+- WristSpan can ask Android to let it run unrestricted in the background (new permission: `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`), and can see whether the COROS app is installed.
+
 ### Fixed
 
 - If the phone's battery manager stops WristSpan, Android now restarts it and it reconnects to the watch by itself.
@@ -15,6 +20,7 @@ WristSpan is in beta. Versions before 0.20 are listed on the [releases page](htt
 ### Changed
 
 - WristSpan only listens for the system's own Bluetooth on/off broadcasts.
+- The Groq warning on the home screen is replaced by the status banner, and **Connection details** moved from Settings to the Status screen.
 
 ## [0.22] - 2026-12-21
 

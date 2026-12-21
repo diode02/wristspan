@@ -8,7 +8,6 @@ import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
@@ -31,6 +30,8 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.IOException;
+
 import dev.watchvoice.R;
 import dev.watchvoice.capture.CorosTakeover;
 import dev.watchvoice.capture.DndSettings;
@@ -39,10 +40,6 @@ import dev.watchvoice.capture.VoiceService;
 import dev.watchvoice.groq.GroqSpeech;
 import dev.watchvoice.groq.GroqHealth;
 
-import java.io.File;
-import java.io.IOException;
-import java.io.RandomAccessFile;
-import java.nio.charset.StandardCharsets;
 import rikka.shizuku.Shizuku;
 
 public final class SettingsActivity extends Activity {
@@ -61,7 +58,7 @@ public final class SettingsActivity extends Activity {
     private TextView takeoverStatus;
     private Button shizukuAccess, shizukuOpen, notificationsOn;
     private TextView notificationsOff;
-    private static final String SHIZUKU_PACKAGE = "moe.shizuku.privileged.api";
+    private static final String SHIZUKU_PACKAGE = PhoneHealth.SHIZUKU_PACKAGE;
     private final Shizuku.OnRequestPermissionResultListener shizukuResult =
             (code, result) -> updateWatch();
     private boolean dndAdvancedOpen;
@@ -123,13 +120,7 @@ public final class SettingsActivity extends Activity {
     }
 
     private String versionText() {
-        try {
-            PackageInfo info = getPackageManager().getPackageInfo(
-                    getPackageName(), PackageManager.PackageInfoFlags.of(0));
-            return "Version " + info.versionName + " (" + info.getLongVersionCode() + ")";
-        } catch (PackageManager.NameNotFoundException e) {
-            return "Version unknown";
-        }
+        return "Version " + PhoneHealth.version(this);
     }
 
     private LinearLayout section(LinearLayout content, String label) {
@@ -415,7 +406,8 @@ public final class SettingsActivity extends Activity {
             updateWatch();
         });
         views.gap(card, 6);
-        addAction(card, "Connection details", this::diagnostics);
+        addAction(card, "Status & troubleshooting", () ->
+                startActivity(new Intent(this, StatusActivity.class)));
     }
 
     private Button addAction(LinearLayout list, String title, Runnable action) {
@@ -445,28 +437,6 @@ public final class SettingsActivity extends Activity {
         dndLastAction.setVisibility(enabled && !last.isEmpty() ? View.VISIBLE : View.GONE);
         if (!last.isEmpty()) dndLastAction.setText("Last sync: " + last);
 
-    }
-
-    private void diagnostics() {
-        String details = "Watch packets: " + VoiceService.notifications + "  ·  Voice packets: "
-                + VoiceService.voicePackets + "\n\n";
-        try (RandomAccessFile file = new RandomAccessFile(
-                new File(getFilesDir(), "diagnostic.txt"), "r")) {
-            int length = (int) Math.min(file.length(), 10000);
-            byte[] bytes = new byte[length];
-            file.seek(file.length() - length);
-            file.readFully(bytes);
-            details += new String(bytes, StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            details += "No connection details yet.";
-        }
-        TextView data = views.label(details, 13, views.text());
-        data.setTextIsSelectable(true);
-        views.pad(data, 22, 9, 22, 12);
-        ScrollView scroll = new ScrollView(this);
-        scroll.addView(data);
-        new AlertDialog.Builder(this).setTitle("Connection details").setView(scroll)
-                .setPositiveButton("Done", null).show();
     }
 
     @Override protected void onResume() {

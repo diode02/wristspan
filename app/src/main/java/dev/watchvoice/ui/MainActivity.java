@@ -6,6 +6,7 @@ import android.app.Activity;
 import android.app.NotificationManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -13,11 +14,14 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
 import android.widget.Button;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import dev.watchvoice.R;
 import dev.watchvoice.groq.GroqHealth;
+
+import java.util.List;
 
 
 public final class MainActivity extends Activity {
@@ -26,9 +30,11 @@ public final class MainActivity extends Activity {
     private LinearLayout setupPrompt;
     private ShoppingPanel shoppingPanel;
     private InboxPanel inboxPanel;
-    private Button groqNotice;
+    private Button statusNotice;
+    private ImageButton statusIcon;
+    private HealthCheck.Level shownLevel;
     private final SharedPreferences.OnSharedPreferenceChangeListener groqStatusListener =
-            (preferences, key) -> updateSetupAndGroqNotice();
+            (preferences, key) -> updateStatus();
     private enum Page { INBOX, SHOPPING }
     private Page page = Page.INBOX;
     private boolean backRegistered;
@@ -40,6 +46,7 @@ public final class MainActivity extends Activity {
             new Runnable() {
                 public void run() {
                     update();
+                    updateStatus();
                     ui.postDelayed(this, 1200);
                 }
             };
@@ -75,6 +82,11 @@ public final class MainActivity extends Activity {
         root.addView(header);
         LinearLayout heading = views.row();
         views.grow(heading, views.title(getString(R.string.app_name), 28));
+        statusIcon = views.icon(R.drawable.ic_status, "Status", this::openStatus);
+        LinearLayout.LayoutParams statusParams =
+                new LinearLayout.LayoutParams(views.dp(48), views.dp(48));
+        statusParams.rightMargin = views.dp(8);
+        heading.addView(statusIcon, statusParams);
         heading.addView(
                 views.icon(R.drawable.ic_settings, "Settings",
                         this::openSettings),
@@ -89,12 +101,12 @@ public final class MainActivity extends Activity {
         views.grow(tabs, inboxTab);
         views.grow(tabs, shoppingTab);
         header.addView(tabs);
-        groqNotice = views.action("", views.onWarning(), views.warning(), this::openSettings);
-        groqNotice.setVisibility(View.GONE);
+        statusNotice = views.action("", views.onWarning(), views.warning(), this::openStatus);
+        statusNotice.setVisibility(View.GONE);
         LinearLayout.LayoutParams noticeParams =
                 new LinearLayout.LayoutParams(MATCH, UiViews.WRAP);
         noticeParams.topMargin = views.dp(8);
-        header.addView(groqNotice, noticeParams);
+        header.addView(statusNotice, noticeParams);
 
 
         setupPrompt = views.row();
@@ -104,7 +116,7 @@ public final class MainActivity extends Activity {
                         .putExtra(SettingsActivity.OPEN_CONNECTION, true))));
         setupPrompt.addView(views.action("Not now", views.muted(), 0, () -> {
             WatchConnection.dismissSetupPrompt(this);
-            updateSetupAndGroqNotice();
+            updateStatus();
         }));
         LinearLayout.LayoutParams setupParams =
                 new LinearLayout.LayoutParams(MATCH, UiViews.WRAP);
@@ -129,12 +141,31 @@ public final class MainActivity extends Activity {
         startActivity(new Intent(this, SettingsActivity.class));
     }
 
-    private void updateSetupAndGroqNotice() {
+    private void openStatus() {
+        startActivity(new Intent(this, StatusActivity.class));
+    }
+
+    /** One icon and at most one banner: the most important problem, or nothing. */
+    private void updateStatus() {
         boolean setup = WatchConnection.showSetupPrompt(this);
         setupPrompt.setVisibility(setup ? View.VISIBLE : View.GONE);
-        GroqHealth status = GroqHealth.current(this);
-        groqNotice.setVisibility(!setup && status.showWarning() ? View.VISIBLE : View.GONE);
-        if (!setup && status.showWarning()) groqNotice.setText(status.title() + " · Open settings");
+        List<HealthCheck.Item> items = HealthCheck.evaluate(PhoneHealth.read(this));
+        HealthCheck.Item top = HealthCheck.top(items);
+        boolean banner = !setup && top != null;
+        statusNotice.setVisibility(banner ? View.VISIBLE : View.GONE);
+        if (banner) statusNotice.setText(top.title() + " · Fix");
+        HealthCheck.Level level = HealthCheck.overall(items);
+        if (level == shownLevel) return;
+        shownLevel = level;
+        boolean ok = level == HealthCheck.Level.OK;
+        int tint = level == HealthCheck.Level.ERROR ? views.error()
+                : ok ? views.text() : views.onWarning();
+        statusIcon.setImageTintList(ColorStateList.valueOf(tint));
+        statusIcon.setBackground(views.surface(ok ? views.surface() : views.warning(), 16));
+        String description = ok ? "Status: all good"
+                : level == HealthCheck.Level.ERROR ? "Status: problem" : "Status: needs attention";
+        statusIcon.setContentDescription(description);
+        statusIcon.setTooltipText(description);
     }
 
     private TextView tab(String name, Page tabPage) {
@@ -197,7 +228,7 @@ public final class MainActivity extends Activity {
         super.onResume();
         GroqHealth.preferences(this).registerOnSharedPreferenceChangeListener(groqStatusListener);
         WatchConnection.restore(this);
-        updateSetupAndGroqNotice();
+        updateStatus();
         ui.post(refresh);
     }
 
