@@ -92,10 +92,16 @@ public final class VoiceService extends Service {
     private BluetoothGattCharacteristic dndTx, dndRx;
     // Voice takeover replies on the watch's voice screen (see docs/coros-protocol.md).
     private volatile BluetoothGattCharacteristic voiceReply;
+    private volatile BluetoothGattCharacteristic watchNotify;
     private volatile long replySession = -1;
     private long replyStartedAt, replyKeepaliveAt;
     private int replyWatchState;
     private boolean replyEndSent;
+    // Outcome waiting for the watch to close its voice screen; it drops notifications before.
+    private long noticeSession = -1;
+    private String noticeText;
+    private final Runnable sendNotice = this::sendNotice;
+    private static final long NOTICE_FALLBACK_MS = 12_000;
     // COROS ends recordings itself; without it the watch would listen until finish is pressed.
     private static final long MAX_LISTEN_MS = 30_000;
     // Android restarts COROS within seconds; it rejoins a long session and asks to try again.
@@ -447,6 +453,7 @@ public final class VoiceService extends Service {
         linkReady = false;
         dndTx = dndRx = null;
         voiceReply = null;
+        watchNotify = null;
         apexFour = false;
         dnd.unlinked();
         if (old != null) {
@@ -516,6 +523,14 @@ public final class VoiceService extends Service {
                                                                             .PROPERTY_WRITE_NO_RESPONSE)
                                                             != 0) {
                                                 voiceReply = characteristic;
+                                            }
+                                            if (CorosNotifyWire.NOTIFY.equals(
+                                                            characteristic.getUuid())
+                                                    && (properties
+                                                                    & BluetoothGattCharacteristic
+                                                                            .PROPERTY_WRITE_NO_RESPONSE)
+                                                            != 0) {
+                                                watchNotify = characteristic;
                                             }
                                             if ((properties
                                                             & (BluetoothGattCharacteristic
@@ -629,6 +644,10 @@ public final class VoiceService extends Service {
                     && (p.status == 2 || p.status == 4)) {
                 replyWatchState = p.status;
                 log("VOICE_REPLY watchState=" + p.status + " t+" + replyElapsed());
+            }
+            if (p.status == 4 && p.session == noticeSession) {
+                worker.removeCallbacks(sendNotice);
+                worker.postDelayed(sendNotice, 500);
             }
             if (recording == null
                     && p.session == lastFinished
@@ -798,8 +817,15 @@ public final class VoiceService extends Service {
             }
 
             @Override public void outcome(String text) {
-                if (answered || closed) return;
-                worker.post(() -> sendReply(target, "done", CorosVoiceWire.done(target), 0));
+                if (answered) return;
+                worker.post(() -> {
+                    if (!closed) sendReply(target, "done", CorosVoiceWire.done(target), 0);
+                    // The watch has no screen for this result: show it as a notification.
+                    worker.removeCallbacks(sendNotice);
+                    noticeSession = target;
+                    noticeText = text;
+                    worker.postDelayed(sendNotice, closed ? 500 : NOTICE_FALLBACK_MS);
+                });
             }
         };
     }
@@ -822,6 +848,48 @@ public final class VoiceService extends Service {
         }
         log("VOICE_REPLY " + label + " bytes=" + frame.length + " result=" + result
                 + " t+" + replyElapsed());
+    }
+
+    /**
+     * Worker thread. Shows a pending outcome as a watch notification, once the voice screen has
+     * closed or the fallback delay has passed. Skipped if the user is already recording again.
+     */
+    private void sendNotice() {
+        String text = noticeText;
+        noticeSession = -1;
+        noticeText = null;
+        writeNotice(text, 0);
+    }
+
+    @SuppressLint("MissingPermission") // The existing link already passed the permission gate.
+    private void writeNotice(String text, int attempt) {
+        BluetoothGattCharacteristic target = watchNotify;
+        if (text == null || recording != null || stopping || gatt == null || target == null
+                || !linkReady || !canConnect()) {
+            if (text != null) log("WATCH_NOTICE skipped");
+            return;
+        }
+        byte[] frame;
+        try {
+            frame = CorosNotifyWire.message(getPackageName(), getString(R.string.app_name),
+                    getString(R.string.app_name), text);
+        } catch (IllegalArgumentException e) {
+            log("WATCH_NOTICE rejected");
+            return;
+        }
+        int result;
+        try {
+            result = gatt.writeCharacteristic(target, frame,
+                    BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE);
+        } catch (RuntimeException e) {
+            log("WATCH_NOTICE failed: " + e.getClass().getSimpleName());
+            return;
+        }
+        if (result == BluetoothStatusCodes.ERROR_GATT_WRITE_REQUEST_BUSY && attempt < 10) {
+            worker.postDelayed(() -> writeNotice(text, attempt + 1), 50);
+            return;
+        }
+        log("WATCH_NOTICE bytes=" + frame.length + " result=" + result);
     }
 
     private long replyElapsed() {

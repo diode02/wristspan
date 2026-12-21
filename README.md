@@ -31,6 +31,8 @@ With voice takeover on, press the watch's digital dial when you finish speaking.
 
 Alarms and reminders work the same way. "Set an alarm for 7 am" sets a one-off alarm for the next 7:00; the watch shows a short countdown in which you can cancel it. "Remind me at 5 pm to call mum", "Remind me tomorrow at 9 about the dentist" or "Remind me in 20 minutes to check the oven" opens the watch's reminder screen, where you confirm or delete it. Times use the phone's clock and time zone. If you leave out the time ("Remind me to call mum"), nothing is set and the watch shows its own hint about saying a time.
 
+For everything else, such as shopping or a command WristSpan didn't understand, the result arrives as a **WristSpan notification on the watch** a few seconds after the voice screen closes, for example "Added: milk, eggs". The watch drops notifications while its voice screen is open, so this takes about 7–8 seconds after you press the dial.
+
 Shopping understands lists and everyday wording: "Add milk, eggs and bread" adds three items, and "We need bananas" or "Get some oat milk" also work.
 
 Shizuku has to be started again after every phone restart. If voice takeover is on but can't work, WristSpan shows a notification; tap it to fix the setup. Until then, recordings still work, but COROS may ask you to try again. Voice takeover is off by default.
