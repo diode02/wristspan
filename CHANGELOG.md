@@ -4,11 +4,12 @@ Notable changes to WristSpan. The format follows [Keep a Changelog](https://keep
 
 WristSpan is in beta. Versions before 0.20 are listed on the [releases page](https://github.com/diode02/wristspan/releases).
 
-## [Unreleased]
+## [0.22] - 2026-12-21
 
 ### Added
 
 - **Watch alarms and reminders by voice.** With voice takeover on, "Set an alarm for 7 am" sets a one-off watch alarm, and "Remind me at 5 pm to call mum" or "Remind me in 20 minutes to check the oven" opens the watch's reminder screen to confirm. Without a time, the watch shows its own hint and nothing is set.
+- **Results on the watch.** With voice takeover on, results that have no watch screen of their own, such as "Added: milk, eggs" or "No supported action found", arrive as a WristSpan notification on the watch once its voice screen closes (about 7–8 seconds after you press the dial).
 
 ### Changed
 
@@ -39,5 +40,6 @@ WristSpan is in beta. Versions before 0.20 are listed on the [releases page](htt
 
 - WristSpan is now licensed under the GNU General Public License v3.0 or later.
 
+[0.22]: https://github.com/diode02/wristspan/releases/tag/v0.22
 [0.21]: https://github.com/diode02/wristspan/releases/tag/v0.21
 [0.20]: https://github.com/diode02/wristspan/releases/tag/v0.20
