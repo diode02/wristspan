@@ -38,7 +38,8 @@ public final class TakeoverStatus {
     public static String forSettings(boolean enabled, boolean installed, Access access,
             boolean serviceRunning, String serviceStatus) {
         if (!enabled) return OFF;
-        if (!installed) return NOT_INSTALLED;
+        // A running Shizuku server answers even when its app is a fork we can't see.
+        if (!installed && access == Access.NOT_RUNNING) return NOT_INSTALLED;
         if (access == Access.NOT_RUNNING) return START_AND_RETURN;
         if (access != Access.GRANTED) return of(true, access, false, null);
         return serviceRunning ? serviceStatus : WAITING_FOR_WATCH;
