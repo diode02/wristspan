@@ -77,15 +77,15 @@ final class HealthCheck {
         if (s.takeoverEnabled()) {
             String problem = TakeoverStatus.problem(s.takeoverStatus());
             items.add(problem == null
-                    ? new Item("Voice takeover", "Ready", Level.OK, Fix.NONE, null)
-                    : new Item("Voice takeover paused", problem,
+                    ? new Item("Watch voice button", "Ready", Level.OK, Fix.NONE, null)
+                    : new Item("Watch voice button needs attention", problem,
                             Level.WARN, Fix.OPEN_TAKEOVER, "Fix"));
         }
 
         items.add(s.notificationsOn()
                 ? new Item("Notifications", "On", Level.OK, Fix.NONE, null)
                 : new Item("Notifications are off", s.takeoverEnabled()
-                        ? "WristSpan can't tell you when voice takeover pauses."
+                        ? "WristSpan can't tell you when the voice button stops working."
                         : "WristSpan can't show its connection status.",
                         s.takeoverEnabled() ? Level.ERROR : Level.WARN,
                         Fix.NOTIFICATIONS, "Turn on"));

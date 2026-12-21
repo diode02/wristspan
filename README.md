@@ -32,8 +32,8 @@ Every feature except watch DND sync uses only Android 13 APIs. DND sync needs An
 
 ## Get started
 
-1. Keep the watch connected in COROS. In WristSpan, open the gear, then **Voice & AI**. Use **Get a Groq API key** to open the Groq Console, then add the key to enable transcription and voice actions. **Check connection** verifies the saved key without sending audio or transcripts. If Groq rejects the key or cannot be reached, WristSpan shows the problem and still saves recordings.
-2. In **Settings → Connection**, tap **Connect**, then hold the watch's voice button. Try “Shopping, we’re out of oat milk and bananas.”
+1. Keep the watch connected in COROS. In WristSpan, open the gear, then **Transcription**. Use **Get a Groq API key** to open the Groq Console, then add the key to enable transcription and voice actions. **Check the key** verifies the saved key without sending audio or transcripts. If Groq rejects the key or cannot be reached, WristSpan shows the problem and still saves recordings.
+2. In **Settings → Watch**, tap **Connect**, then hold the watch's voice button. Try “Shopping, we’re out of oat milk and bananas.”
 3. Open **Shopping** to see the items. Tap a recording’s Shopping arrow to find its items, or use **Play** beside an item to hear the source. Ambiguous, negated, unsupported, or interrupted commands do not change the list.
 4. Use **Select** or a recording’s menu to delete recordings. The recording and transcript are deleted, but linked shopping items and previously shared copies remain.
 
@@ -41,13 +41,13 @@ Every feature except watch DND sync uses only Android 13 APIs. DND sync needs An
 
 If the watch disconnects, WristSpan retries while Bluetooth is on. **Disconnect** stops retries. After the phone restarts, WristSpan reconnects on its own if you left it connected. If Android or you force-stop it, reopen WristSpan to resume.
 
-**Status.** The pulse icon next to the gear turns amber or red when something needs attention, and a banner under the tabs names the most important problem. Tap either to open **Status**, which checks Bluetooth, the COROS app, the watch link, the Groq key, voice takeover, notifications, battery use and Do Not Disturb access, each with a button to fix it. It also has **Send a test notification to the watch**, **Connection details**, **Copy status for a bug report** (app and Android version, phone model and the check results; no keys, recordings or transcripts) and **Report a problem**, which opens the GitHub bug form with those fields filled in. The checks run on the phone and send nothing.
+**Status.** The pulse icon next to the gear turns amber or red when something needs attention, and a banner under the tabs names the most important problem. Tap either to open **Status**, which checks Bluetooth, the COROS app, the watch link, the Groq key, the watch voice button, notifications, battery use and Do Not Disturb access, each with a button to fix it. It also has **Send a test notification to the watch**, **Connection details**, **Copy status for a bug report** (app and Android version, phone model and the check results; no keys, recordings or transcripts) and **Report a problem**, which opens the GitHub bug form with those fields filled in. The checks run on the phone and send nothing.
 
 ## Voice takeover
 
 COROS also hears the watch's voice button. When it doesn't understand a command, such as a shopping request, the watch shows "Sorry, try again" and starts listening again. **Voice takeover** stops this. When you start speaking, WristSpan closes the COROS app for that moment, and Android reopens COROS a few seconds later, so the watch stays connected to it.
 
-Voice takeover needs [Shizuku](https://shizuku.rikka.app/), a free app that lets WristSpan close COROS without root. To set it up, open the gear, then **Watch & modes**, and turn on **Take over watch voice**. WristSpan then shows the next step: install Shizuku, start it, and allow WristSpan.
+Voice takeover needs [Shizuku](https://shizuku.rikka.app/), a free app that lets WristSpan close COROS without root. To set it up, open the gear, then **Watch voice button**, and turn on **Answer the voice button**. WristSpan then shows the next step: install Shizuku, start it, and allow WristSpan.
 
 With voice takeover on, press the watch's digital dial when you finish speaking. WristSpan also starts the watch's own **timer**: say "Set a timer for 10 minutes" or "Timer one hour thirty", press the dial, and the watch shows its timer. Timers can run from 1 second to just under 24 hours.
 
@@ -61,7 +61,7 @@ Shizuku has to be started again after every phone restart. If voice takeover is 
 
 ## Do Not Disturb sync
 
-To use DND sync on an APEX 4 with Android 15 or later, open the gear, then **Watch & modes**, enable **Follow watch DND**, and grant **Modes access**. See [setup and limits](docs/dnd-sync.md).
+To use DND sync on an APEX 4 with Android 15 or later, open the gear, then **Do Not Disturb**, enable **Match the watch's Do Not Disturb**, and tap **Allow Do Not Disturb access**. See [setup and limits](docs/dnd-sync.md).
 
 ## Data and privacy
 

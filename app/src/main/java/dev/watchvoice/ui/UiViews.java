@@ -99,6 +99,14 @@ final class UiViews {
         return b;
     }
 
+    /** A secondary action that reads as a text link, left-aligned, with a 48dp touch target. */
+    Button link(String label, Runnable run) {
+        Button b = action(label, accent(), 0, run);
+        b.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        b.setPadding(0, 0, 0, 0);
+        return b;
+    }
+
     ImageButton icon(int drawable, String description, Runnable run) {
         ImageButton button = new ImageButton(context);
         button.setImageResource(drawable);

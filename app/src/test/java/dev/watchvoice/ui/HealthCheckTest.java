@@ -100,7 +100,7 @@ public final class HealthCheckTest {
 
     @Test public void takeoverIsHiddenWhenOffAndWarnsWhenPaused() {
         for (Item item : HealthCheck.evaluate(healthy())) {
-            assertFalse(item.title().startsWith("Voice takeover"));
+            assertFalse(item.title().startsWith("Watch voice button"));
         }
         Item top = HealthCheck.top(HealthCheck.evaluate(with(f -> {
             f[9] = true; f[10] = "Start Shizuku to use voice takeover"; return f;

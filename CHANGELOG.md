@@ -21,6 +21,9 @@ WristSpan is in beta. Versions before 0.20 are listed on the [releases page](htt
 
 - WristSpan only listens for the system's own Bluetooth on/off broadcasts.
 - The Groq warning on the home screen is replaced by the status banner, and **Connection details** moved from Settings to the Status screen.
+- **Settings is reorganized:** the watch connection comes first, then Transcription, Watch voice button, Do Not Disturb, Background (battery) and About. Labels are plainer ("Answer the voice button", "Match the watch's Do Not Disturb"), explanations are shorter, DND check intervals sit under **More options**, and About links to bug reports and the source code.
+- **Inbox shows what each recording did**, such as "Timer on watch: 5 min", "Already on your shopping list" or "Saved as a note", and "Processing…" while Groq is still working. Before, most of these read "No action taken".
+- The home screen is tidier: no repeated "Voice Inbox" and "Shopping list" headings, no "Heard:" line in Shopping, the Shopping tip only appears when the list is empty, and the recording menu keeps just Share and Delete.
 
 ## [0.22] - 2026-12-21
 

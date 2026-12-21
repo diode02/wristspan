@@ -88,7 +88,7 @@ public final class StatusActivity extends Activity {
         });
         tool(tools, "Connection details", this::diagnostics);
         tool(tools, "Copy status for a bug report", this::copyStatus);
-        tool(tools, "Report a problem ↗", this::reportProblem);
+        tool(tools, "Report a problem ↗", () -> reportProblem(this));
         setContentView(root);
     }
 
@@ -107,9 +107,7 @@ public final class StatusActivity extends Activity {
     }
 
     private Button tool(LinearLayout card, String label, Runnable run) {
-        Button button = views.action(label, views.accent(), 0, run);
-        button.setGravity(android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.START);
-        button.setPadding(0, 0, 0, 0);
+        Button button = views.link(label, run);
         card.addView(button, new LinearLayout.LayoutParams(MATCH, UiViews.WRAP));
         return button;
     }
@@ -188,7 +186,7 @@ public final class StatusActivity extends Activity {
                     .putExtra(SettingsActivity.OPEN_TAKEOVER, true));
             case NOTIFICATIONS -> open(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                     .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
-            case BATTERY -> requestUnrestrictedBattery();
+            case BATTERY -> requestUnrestrictedBattery(this);
             case APP_DETAILS -> appDetails(getPackageName());
             case COROS_BATTERY -> appDetails(PhoneHealth.COROS_PACKAGE);
             case DND_ACCESS -> open(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
@@ -206,12 +204,18 @@ public final class StatusActivity extends Activity {
 
     // Asks once with Android's own prompt; WristSpan must keep the watch link alive in the
     // background, which is the reason this permission exists.
-    private void requestUnrestrictedBattery() {
+    static void requestUnrestrictedBattery(Activity activity) {
         try {
-            startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                    Uri.parse("package:" + getPackageName())));
+            activity.startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    Uri.parse("package:" + activity.getPackageName())));
         } catch (ActivityNotFoundException e) {
-            appDetails(getPackageName());
+            try {
+                activity.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:" + activity.getPackageName())));
+            } catch (ActivityNotFoundException ignored) {
+                Toast.makeText(activity, "Open Android Settings → Apps → WristSpan → Battery",
+                        Toast.LENGTH_LONG).show();
+            }
         }
     }
 
@@ -289,16 +293,21 @@ public final class StatusActivity extends Activity {
         Toast.makeText(this, "Copied. Paste it into your bug report.", Toast.LENGTH_SHORT).show();
     }
 
-    private void reportProblem() {
+    static void reportProblem(Activity activity) {
         // Fills in the issue form fields by their ids; the user still reviews before sending.
         Uri url = Uri.parse(ISSUES_URL).buildUpon()
                 .appendQueryParameter("template", "bug_report.yml")
                 .appendQueryParameter("phone", Build.MANUFACTURER + " " + Build.MODEL)
                 .appendQueryParameter("android", "Android " + Build.VERSION.RELEASE)
-                .appendQueryParameter("version", PhoneHealth.version(this))
-                .appendQueryParameter("takeover", CorosTakeover.enabled(this) ? "Yes" : "No")
+                .appendQueryParameter("version", PhoneHealth.version(activity))
+                .appendQueryParameter("takeover", CorosTakeover.enabled(activity) ? "Yes" : "No")
                 .build();
-        open(new Intent(Intent.ACTION_VIEW, url));
+        try {
+            activity.startActivity(new Intent(Intent.ACTION_VIEW, url));
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(activity, "Open github.com/diode02/wristspan/issues in a browser",
+                    Toast.LENGTH_LONG).show();
+        }
     }
 
     @Override protected void onResume() {
