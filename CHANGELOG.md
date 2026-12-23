@@ -6,13 +6,15 @@ WristSpan is in beta. Versions before 0.20 are listed on the [releases page](htt
 
 ## [Unreleased]
 
+## [0.24] - 2026-12-23
+
 ### Added
 
 - **Repeating watch alarms by voice.** "Set an alarm for 7 every weekday" or "Wake me at 9 on weekends" sets a repeating alarm on the watch.
 
 ### Fixed
 
-- "Set an alarm for 8.30 tomorrow" sometimes set nothing; alarms for today, tonight and tomorrow now work every time, and the same request gets the same answer.
+- "Set an alarm for 8.30 tomorrow" sometimes set nothing; alarms for today, tonight and tomorrow are now understood reliably, and the same request gets the same answer.
 - After an update, WristSpan reconnects to the watch on its own instead of waiting until you open it.
 - "Set an alarm for Wednesday at 7" set an alarm for the next morning instead. The watch only takes one-off alarms for the next 24 hours, so WristSpan now sets nothing and tells you why on the watch and in the Inbox.
 
@@ -73,6 +75,7 @@ WristSpan is in beta. Versions before 0.20 are listed on the [releases page](htt
 
 - WristSpan is now licensed under the GNU General Public License v3.0 or later.
 
+[0.24]: https://github.com/diode02/wristspan/releases/tag/v0.24
 [0.23]: https://github.com/diode02/wristspan/releases/tag/v0.23
 [0.22]: https://github.com/diode02/wristspan/releases/tag/v0.22
 [0.21]: https://github.com/diode02/wristspan/releases/tag/v0.21
