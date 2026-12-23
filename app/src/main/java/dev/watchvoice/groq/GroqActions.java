@@ -29,6 +29,8 @@ public final class GroqActions {
         return new JSONObject()
                 .put("model", MODEL)
                 .put("reasoning_effort", "low")
+                // The same request should get the same decision every time.
+                .put("temperature", 0)
                 .put("max_completion_tokens", 1024)
                 .put(
                         "messages",

@@ -4,6 +4,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -114,27 +115,71 @@ public enum VoiceAction {
     },
     ALARM_SET(
             "alarm.set",
-            "Set a one-off alarm on the watch. time is the clock time as HH:MM in 24-hour"
-                    + " format; the alarm rings the next time the clock shows it.") {
+            "Set an alarm on the watch. time is the clock time as HH:MM in 24-hour format. day"
+                    + " is the day the user named for a one-off alarm: today, tomorrow, other for"
+                    + " any other day, or next when they named none. repeat lists the weekdays a"
+                    + " repeating alarm rings on, or is empty for a one-off alarm.") {
         @Override
         JSONObject arguments() throws JSONException {
-            return new JSONObject().put("time", new JSONObject().put("type", "string"));
+            JSONArray weekdays = new JSONArray();
+            for (DayOfWeek d : DayOfWeek.values()) weekdays.put(dayName(d));
+            return new JSONObject()
+                    .put("time", new JSONObject().put("type", "string"))
+                    .put(
+                            "day",
+                            new JSONObject()
+                                    .put("type", "string")
+                                    .put(
+                                            "enum",
+                                            new JSONArray()
+                                                    .put(NEXT)
+                                                    .put(TODAY)
+                                                    .put(TOMORROW)
+                                                    .put(OTHER_DAY)))
+                    .put(
+                            "repeat",
+                            new JSONObject()
+                                    .put("type", "array")
+                                    .put(
+                                            "items",
+                                            new JSONObject()
+                                                    .put("type", "string")
+                                                    .put("enum", weekdays)));
         }
 
         @Override
         String rules() {
-            return "Use alarm.set for 'Set an alarm for 7 am' (\"07:00\") or 'Wake me up at"
-                    + " 6:30' (\"06:30\"). Repeating alarms, alarms on a named day, and alarms"
-                    + " after a delay are none.";
+            return "Use alarm.set for 'Set an alarm for 7 am' (\"07:00\", next, []), 'Wake me up"
+                    + " at 6:30' (\"06:30\", next, []), 'Set an alarm for 8.30 tomorrow' or"
+                    + " 'Alarm of 8:30 for tomorrow' (\"08:30\", tomorrow, []), 'Alarm at 11 pm"
+                    + " tonight' (\"23:00\", today, []), 'Alarm at 7 every weekday' (\"07:00\","
+                    + " next, [monday … friday]) and 'Wake me at 9 on weekends' (\"09:00\", next,"
+                    + " [saturday, sunday]). A one-off alarm on a weekday name or a date, such as"
+                    + " 'Set an alarm for Friday at 7' (\"07:00\", other, []), is alarm.set with"
+                    + " day other, never reminder.set. Alarms after a delay are none.";
         }
 
         @Override
         Decision read(JSONObject decision, LocalDateTime now) throws JSONException {
-            fields(decision, "time");
-            LocalDateTime at = now.toLocalDate().atTime(clock(decision.get("time")));
+            fields(decision, "time", "day", "repeat");
+            LocalTime time = clock(decision.get("time"));
+            int mask = weekdayMask(decision.getJSONArray("repeat"));
+            Object day = decision.get("day");
+            if (!NEXT.equals(day) && !TODAY.equals(day) && !TOMORROW.equals(day)
+                    && !OTHER_DAY.equals(day)) throw new JSONException("Invalid day");
+            LocalDateTime at = now.toLocalDate().atTime(time);
             if (!at.isAfter(now)) at = at.plusDays(1);
+            // A repeating alarm starts on the next matching day, as COROS sends it.
+            while (mask != 0 && (mask & weekdayBit(at.getDayOfWeek())) == 0) at = at.plusDays(1);
             Decision result = new Decision(this);
             result.at = at;
+            result.repeatDays = mask;
+            if (mask == 0) {
+                long ahead = at.toLocalDate().toEpochDay() - now.toLocalDate().toEpochDay();
+                if (TODAY.equals(day)) result.wrongDay = ahead != 0;
+                else if (TOMORROW.equals(day)) result.wrongDay = ahead != 1;
+                else if (OTHER_DAY.equals(day)) result.wrongDay = true;
+            }
             return result;
         }
     },
@@ -228,6 +273,10 @@ public enum VoiceAction {
         }
     };
 
+    private static final String NEXT = "next";
+    private static final String TODAY = "today";
+    private static final String TOMORROW = "tomorrow";
+    private static final String OTHER_DAY = "other";
     static final int MAX_ITEMS = 12;
     /** The watch timer runs up to 23 h 59 min 59 s. */
     public static final int MAX_TIMER_SECONDS = 24 * 3600 - 1;
@@ -324,6 +373,13 @@ public enum VoiceAction {
         public int seconds;
         /** Local wall-clock time for ALARM_SET and REMINDER_SET, otherwise null. */
         public LocalDateTime at;
+        /**
+         * For ALARM_SET: the user named today or tomorrow, but the next time the clock shows
+         * {@link #at} falls on another day. The watch can only ring at the next match.
+         */
+        public boolean wrongDay;
+        /** For ALARM_SET: repeat days as a {@link #weekdayBit} mask, or 0 for a one-off alarm. */
+        public int repeatDays;
         /** Reminder text for REMINDER_SET, possibly empty. */
         public String note = "";
         /** The timed action that lacked a time, for MISSING_TIME. */
@@ -390,6 +446,40 @@ public enum VoiceAction {
         String clean = raw.trim().replaceAll(" +", " ");
         if (clean.length() > max) throw new JSONException("Text too long");
         return clean;
+    }
+
+    /** The watch's repeat-day bit: Monday is bit 0, Sunday bit 6 (capture 2026-12-23). */
+    public static int weekdayBit(DayOfWeek day) {
+        return 1 << (day.getValue() - 1);
+    }
+
+    private static String dayName(DayOfWeek day) {
+        return day.name().toLowerCase(Locale.ROOT);
+    }
+
+    private static int weekdayMask(JSONArray days) throws JSONException {
+        int mask = 0;
+        for (int i = 0; i < days.length(); i++) {
+            Object value = days.get(i);
+            DayOfWeek match = null;
+            for (DayOfWeek d : DayOfWeek.values()) if (dayName(d).equals(value)) match = d;
+            if (match == null) throw new JSONException("Invalid weekday");
+            mask |= weekdayBit(match);
+        }
+        return mask;
+    }
+
+    /** Repeat days for the app, e.g. "on weekdays", "on Mon, Wed" or "every day". */
+    public static String repeatLabel(int mask) {
+        if (mask == 0x7f) return "every day";
+        if (mask == 0x1f) return "on weekdays";
+        if (mask == 0x60) return "on weekends";
+        StringBuilder text = new StringBuilder("on ");
+        for (DayOfWeek d : DayOfWeek.values())
+            if ((mask & weekdayBit(d)) != 0)
+                text.append(text.length() > 3 ? ", " : "")
+                        .append(d.getDisplayName(java.time.format.TextStyle.SHORT, Locale.getDefault()));
+        return text.toString();
     }
 
     /** Short timer label for the app, e.g. "1 h 30 min" or "45 s". */

@@ -6,6 +6,15 @@ WristSpan is in beta. Versions before 0.20 are listed on the [releases page](htt
 
 ## [Unreleased]
 
+### Added
+
+- **Repeating watch alarms by voice.** "Set an alarm for 7 every weekday" or "Wake me at 9 on weekends" sets a repeating alarm on the watch.
+
+### Fixed
+
+- "Set an alarm for 8.30 tomorrow" sometimes set nothing; alarms for today, tonight and tomorrow now work every time, and the same request gets the same answer.
+- "Set an alarm for Wednesday at 7" set an alarm for the next morning instead. The watch only takes one-off alarms for the next 24 hours, so WristSpan now sets nothing and tells you why on the watch and in the Inbox.
+
 ## [0.23] - 2026-12-21
 
 ### Added
