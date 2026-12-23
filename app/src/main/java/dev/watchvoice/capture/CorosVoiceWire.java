@@ -42,11 +42,21 @@ final class CorosVoiceWire {
 
     /** Sets a one-off watch alarm. The watch shows it with a short countdown to cancel. */
     static byte[] alarm(long session, Instant at) {
-        return result(
-                session,
-                INTENT_ALARM,
-                new long[][] {{SLOT_TIME, watchTime(at)}, {SLOT_WEEK_REPEAT}},
-                "");
+        return alarm(session, at, 0);
+    }
+
+    /**
+     * Sets a watch alarm. {@code repeatDays} is the week_repeat mask (Monday bit 0 … Sunday bit
+     * 6), or 0 for a one-off alarm, which COROS sends with no repeat value.
+     */
+    static byte[] alarm(long session, Instant at, int repeatDays) {
+        if (repeatDays < 0 || repeatDays > 0x7f)
+            throw new IllegalArgumentException("Invalid repeat days");
+        long[] repeat =
+                repeatDays == 0
+                        ? new long[] {SLOT_WEEK_REPEAT}
+                        : new long[] {SLOT_WEEK_REPEAT, repeatDays};
+        return result(session, INTENT_ALARM, new long[][] {{SLOT_TIME, watchTime(at)}, repeat}, "");
     }
 
     /** Creates a watch reminder. The watch asks the user to confirm or delete it. */

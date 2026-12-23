@@ -62,10 +62,12 @@ c3 00 02 12 00  10 ac02  18 02  20 0d  2a 09  07 0a05 088f02 1078 00  83
 | Intent | ID | Slots seen |
 | --- | --- | --- |
 | Timer | 13 | 271 `timer_duration` in seconds |
-| Alarm | 1 | 1 `time`, 259 `week_repeat` (no value for a one-off alarm) |
+| Alarm | 1 | 1 `time`, 259 `week_repeat`: a day mask, Monday = bit 0 … Sunday = bit 6, with no value for a one-off alarm |
 | Reminder | 255 | 1 `time`, 2 `note` (text) |
 
 Times are seconds since 2014-01-01 00:00 UTC. For alarms and reminders the watch shows a confirmation screen. WristSpan implements all three; its encoders reproduce the captured COROS frames byte for byte (see `CorosVoiceWireTest`). A reminder note is sent as text after the slot list, with slot 2 holding its byte length; with no note only slot 1 is sent.
+
+For alarms, COROS sends the next ring time in slot 1. A repeating alarm carries its days in slot 259: "every weekday" was `0x1f`, "every Saturday" `0x20` and "every Saturday and Sunday" `0x60`, each with the next matching day as its time. A one-off alarm on a later day ("Set an alarm for Friday at 7") is sent the same way, with that day's time and no repeat value, but the watch then sets a reminder instead of an alarm: a one-off watch alarm can only be for the next time the clock shows it. WristSpan therefore sends no alarm for such a request.
 
 The watch replies to each write on handle 0x48 with a short ack: `c3 00 01 01 02` for text and end, and `c3 00 01 02 03` after an intent result.
 

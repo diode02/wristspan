@@ -72,6 +72,21 @@ public final class CorosVoiceWireTest {
                 CorosVoiceWire.hex(CorosVoiceWire.alarm(300, SEVEN_AM)));
     }
 
+    @Test public void encodesRepeatingAlarmLikeCoros() {
+        // Capture 2026-12-23: "7 am every weekday", next ring Thu 2026-12-24 07:00 at UTC+2,
+        // week_repeat 0x1f (Monday bit 0 … Sunday bit 6). Session ID is synthetic.
+        java.time.Instant thursday = java.time.Instant.parse("2026-12-24T05:00:00Z");
+        assertEquals("c300021c0010ac02180220012a13110a08080110d098a5c3010a05088302101f002c",
+                CorosVoiceWire.hex(CorosVoiceWire.alarm(300, thursday, 0x1f)));
+        assertEquals(CorosVoiceWire.hex(CorosVoiceWire.alarm(300, SEVEN_AM)),
+                CorosVoiceWire.hex(CorosVoiceWire.alarm(300, SEVEN_AM, 0)));
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void rejectsInvalidRepeatDays() {
+        CorosVoiceWire.alarm(300, SEVEN_AM, 0x80);
+    }
+
     @Test public void encodesReminderLikeCoros() {
         assertEquals("c30002240010ac02180220ff012a1a100a08080110f0c897c3010a04080210080843616c6c"
                         + "206d6f6dcd",

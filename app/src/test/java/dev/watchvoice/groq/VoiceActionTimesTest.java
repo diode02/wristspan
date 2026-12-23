@@ -1,6 +1,7 @@
 package dev.watchvoice.groq;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -29,22 +30,79 @@ public final class VoiceActionTimesTest {
     }
 
     @Test public void alarmRingsAtTheNextMatchingClockTime() throws Exception {
-        VoiceAction.Decision later = parse("{\"action\":\"alarm.set\",\"time\":\"17:30\"}");
+        VoiceAction.Decision later = parse("{\"action\":\"alarm.set\",\"time\":\"17:30\",\"day\":\"next\",\"repeat\":[]}");
         assertEquals(VoiceAction.ALARM_SET, later.action);
         assertEquals(LocalDateTime.of(2026, 12, 21, 17, 30), later.at);
         assertEquals(LocalDateTime.of(2026, 12, 22, 7, 0),
-                parse("{\"action\":\"alarm.set\",\"time\":\"07:00\"}").at);
+                parse("{\"action\":\"alarm.set\",\"time\":\"07:00\",\"day\":\"next\",\"repeat\":[]}").at);
         assertEquals(LocalDateTime.of(2026, 12, 22, 14, 5),
-                parse("{\"action\":\"alarm.set\",\"time\":\"14:05\"}").at);
+                parse("{\"action\":\"alarm.set\",\"time\":\"14:05\",\"day\":\"next\",\"repeat\":[]}").at);
+    }
+
+    @Test public void alarmForTomorrowOrTodayMatchesTheNextClockTime() throws Exception {
+        VoiceAction.Decision tomorrow =
+                parse("{\"action\":\"alarm.set\",\"time\":\"08:30\",\"day\":\"tomorrow\",\"repeat\":[]}");
+        assertEquals(LocalDateTime.of(2026, 12, 22, 8, 30), tomorrow.at);
+        assertFalse(tomorrow.wrongDay);
+        VoiceAction.Decision tonight =
+                parse("{\"action\":\"alarm.set\",\"time\":\"23:00\",\"day\":\"today\",\"repeat\":[]}");
+        assertEquals(LocalDateTime.of(2026, 12, 21, 23, 0), tonight.at);
+        assertFalse(tonight.wrongDay);
+        assertFalse(parse("{\"action\":\"alarm.set\",\"time\":\"07:00\",\"day\":\"next\",\"repeat\":[]}")
+                .wrongDay);
+    }
+
+    @Test public void flagsAnAlarmTheWatchCannotRingOnTheNamedDay() throws Exception {
+        // At 14:05, the next 23:00 is today, not tomorrow; the next 08:00 is tomorrow.
+        VoiceAction.Decision late =
+                parse("{\"action\":\"alarm.set\",\"time\":\"23:00\",\"day\":\"tomorrow\",\"repeat\":[]}");
+        assertEquals(LocalDateTime.of(2026, 12, 21, 23, 0), late.at);
+        assertTrue(late.wrongDay);
+        assertTrue(parse("{\"action\":\"alarm.set\",\"time\":\"08:00\",\"day\":\"today\",\"repeat\":[]}")
+                .wrongDay);
+    }
+
+    @Test public void repeatingAlarmStartsOnTheNextMatchingDay() throws Exception {
+        // Monday 14:05: weekdays at 07:00 start Tuesday; weekends at 09:00 start Saturday.
+        VoiceAction.Decision weekdays = parse("{\"action\":\"alarm.set\",\"time\":\"07:00\","
+                + "\"day\":\"next\",\"repeat\":[\"monday\",\"tuesday\",\"wednesday\","
+                + "\"thursday\",\"friday\"]}");
+        assertEquals(0x1f, weekdays.repeatDays);
+        assertEquals(LocalDateTime.of(2026, 12, 22, 7, 0), weekdays.at);
+        assertFalse(weekdays.wrongDay);
+        VoiceAction.Decision weekends = parse("{\"action\":\"alarm.set\",\"time\":\"09:00\","
+                + "\"day\":\"next\",\"repeat\":[\"sunday\",\"saturday\",\"sunday\"]}");
+        assertEquals(0x60, weekends.repeatDays);
+        assertEquals(LocalDateTime.of(2026, 12, 26, 9, 0), weekends.at);
+        // Later today on a matching day rings today.
+        assertEquals(LocalDateTime.of(2026, 12, 21, 18, 0), parse("{\"action\":\"alarm.set\","
+                + "\"time\":\"18:00\",\"day\":\"next\",\"repeat\":[\"monday\"]}").at);
+        assertEquals("on weekdays", VoiceAction.repeatLabel(0x1f));
+        assertEquals("on weekends", VoiceAction.repeatLabel(0x60));
+        assertEquals("every day", VoiceAction.repeatLabel(0x7f));
+    }
+
+    @Test public void oneOffAlarmOnAnotherDayIsNotSet() throws Exception {
+        VoiceAction.Decision friday = parse("{\"action\":\"alarm.set\",\"time\":\"07:00\","
+                + "\"day\":\"other\",\"repeat\":[]}");
+        assertTrue(friday.wrongDay);
+        assertEquals(0, friday.repeatDays);
     }
 
     @Test public void rejectsInvalidAlarms() {
-        reject("{\"action\":\"alarm.set\",\"time\":\"7 am\"}");
-        reject("{\"action\":\"alarm.set\",\"time\":\"24:00\"}");
-        reject("{\"action\":\"alarm.set\",\"time\":\"7:00\"}");
-        reject("{\"action\":\"alarm.set\",\"time\":700}");
+        reject("{\"action\":\"alarm.set\",\"time\":\"07:00\",\"day\":\"next\"}");
+        reject("{\"action\":\"alarm.set\",\"time\":\"07:00\",\"day\":\"next\","
+                + "\"repeat\":[\"funday\"]}");
+        reject("{\"action\":\"alarm.set\",\"time\":\"07:00\",\"day\":\"next\","
+                + "\"repeat\":\"monday\"}");
+        reject("{\"action\":\"alarm.set\",\"time\":\"7 am\",\"day\":\"next\",\"repeat\":[]}");
+        reject("{\"action\":\"alarm.set\",\"time\":\"24:00\",\"day\":\"next\",\"repeat\":[]}");
+        reject("{\"action\":\"alarm.set\",\"time\":\"7:00\",\"day\":\"next\",\"repeat\":[]}");
+        reject("{\"action\":\"alarm.set\",\"time\":700,\"day\":\"next\",\"repeat\":[]}");
         reject("{\"action\":\"alarm.set\"}");
-        reject("{\"action\":\"alarm.set\",\"time\":\"07:00\",\"note\":\"\"}");
+        reject("{\"action\":\"alarm.set\",\"time\":\"07:00\"}");
+        reject("{\"action\":\"alarm.set\",\"time\":\"07:00\",\"day\":\"friday\",\"repeat\":[]}");
+        reject("{\"action\":\"alarm.set\",\"time\":\"07:00\",\"day\":\"next\",\"repeat\":[],\"note\":\"\"}");
     }
 
     @Test public void reminderAtADateAndTime() throws Exception {

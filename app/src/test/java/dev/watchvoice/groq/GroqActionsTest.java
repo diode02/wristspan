@@ -42,6 +42,7 @@ public final class GroqActionsTest {
         String raw = "Shopping, add oat milk and 2 bananas.";
         JSONObject request = GroqActions.request(raw, NOW);
         check(request.getString("model").equals("openai/gpt-oss-20b"), "expected model");
+        check(request.getInt("temperature") == 0, "repeatable decisions");
         JSONArray messages = request.getJSONArray("messages");
         check(
                 messages.getJSONObject(0).getString("content").contains("shopping.add"),

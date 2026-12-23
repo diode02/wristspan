@@ -159,6 +159,10 @@ final class RecordingProcessor {
     /** What an action did: the outcome shown in the app, and the action ID if it ran. */
     private record Performed(String action, String outcome) {}
 
+    static final String ALARM_TOO_FAR =
+            "Alarm not set: the watch only takes one-off alarms for the next 24 hours. Say it the"
+                    + " day before, or ask for a repeating alarm";
+
     /** Runs a validated decision. Called under the file lock; watch writes are only queued. */
     private Performed perform(VoiceAction.Decision decision, File output, Progress progress) {
         switch (decision.action) {
@@ -184,10 +188,19 @@ final class RecordingProcessor {
                         : new Performed(null, "Timer not sent to the watch");
             }
             case ALARM_SET: {
+                if (decision.wrongDay)
+                    // The watch only takes a one-off alarm for the next time its clock shows it,
+                    // and turns anything later into a reminder. Say so instead of guessing.
+                    return new Performed(null, ALARM_TOO_FAR);
                 Instant at = decision.at.atZone(ZoneId.systemDefault()).toInstant();
-                return progress.answer("alarm", s -> CorosVoiceWire.alarm(s, at))
-                        ? new Performed(
-                                decision.action.id, "Alarm sent to watch: " + when(decision.at))
+                int repeat = decision.repeatDays;
+                String label =
+                        repeat == 0
+                                ? when(decision.at)
+                                : decision.at.format(DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT))
+                                        + " " + VoiceAction.repeatLabel(repeat);
+                return progress.answer("alarm", s -> CorosVoiceWire.alarm(s, at, repeat))
+                        ? new Performed(decision.action.id, "Alarm sent to watch: " + label)
                         : new Performed(null, "Alarm not sent to the watch");
             }
             case REMINDER_SET: {
