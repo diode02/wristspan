@@ -6,6 +6,12 @@ WristSpan is in beta. Versions before 0.20 are listed on the [releases page](htt
 
 ## [Unreleased]
 
+### Added
+
+- **Hands-free finish.** With voice takeover on, WristSpan stops listening when you stop talking, so you no longer have to press the dial. If nobody speaks, it stops after 10 seconds.
+- **Results on the voice screen.** Results such as "Added: milk, eggs" now appear on the watch's voice screen, usually within a few seconds, instead of as a notification after its loading screen. Pressing the dial still works as before.
+- The Inbox shows a card when "Answer the voice button" is switched off, with a button to turn it back on.
+
 ## [0.24] - 2026-12-23
 
 ### Added

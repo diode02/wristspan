@@ -44,24 +44,26 @@ public final class WavDecoder {
             while (!outputEnd) {
                 if (SystemClock.elapsedRealtime() > deadline)
                     throw new IOException("Decoder timed out");
-                if (!inputEnd) {
-                    int index = codec.dequeueInputBuffer(1000);
-                    if (index >= 0) {
-                        ByteBuffer input = codec.getInputBuffer(index);
-                        input.clear();
-                        int n = extractor.readSampleData(input, 0);
-                        if (n < 0) {
-                            codec.queueInputBuffer(
-                                    index, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
-                            inputEnd = true;
-                        } else {
-                            codec.queueInputBuffer(
-                                    index, 0, n, Math.max(0, extractor.getSampleTime()), 0);
-                            extractor.advance();
-                        }
+                // Fill every free input first; wait only when there is nothing else to do.
+                boolean fed = false;
+                while (!inputEnd) {
+                    int index = codec.dequeueInputBuffer(0);
+                    if (index < 0) break;
+                    fed = true;
+                    ByteBuffer input = codec.getInputBuffer(index);
+                    input.clear();
+                    int n = extractor.readSampleData(input, 0);
+                    if (n < 0) {
+                        codec.queueInputBuffer(
+                                index, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
+                        inputEnd = true;
+                    } else {
+                        codec.queueInputBuffer(
+                                index, 0, n, Math.max(0, extractor.getSampleTime()), 0);
+                        extractor.advance();
                     }
                 }
-                int index = codec.dequeueOutputBuffer(info, 1000);
+                int index = codec.dequeueOutputBuffer(info, fed ? 0 : 1000);
                 if (index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                     MediaFormat output = codec.getOutputFormat();
                     rate = output.getInteger(MediaFormat.KEY_SAMPLE_RATE);

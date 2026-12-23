@@ -22,6 +22,7 @@ import rikka.shizuku.Shizuku;
  */
 public final class CorosTakeover {
     public static final String ENABLED = "enabled";
+    private static final String OFF_NOTICE_HIDDEN = "off_notice_hidden";
     public static volatile String status = TakeoverStatus.OFF;
 
     public static SharedPreferences prefs(Context context) {
@@ -30,6 +31,21 @@ public final class CorosTakeover {
 
     public static boolean enabled(Context context) {
         return prefs(context).getBoolean(ENABLED, false);
+    }
+
+    /** Turns takeover on or off. A hidden "off" notice comes back the next time it is off. */
+    public static void setEnabled(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(ENABLED, enabled).remove(OFF_NOTICE_HIDDEN).apply();
+    }
+
+    public static boolean showOffNotice(Context context) {
+        SharedPreferences prefs = prefs(context);
+        return TakeoverStatus.showOffNotice(prefs.contains(ENABLED),
+                prefs.getBoolean(ENABLED, false), prefs.getBoolean(OFF_NOTICE_HIDDEN, false));
+    }
+
+    public static void hideOffNotice(Context context) {
+        prefs(context).edit().putBoolean(OFF_NOTICE_HIDDEN, true).apply();
     }
 
     public static TakeoverStatus.Access access() {

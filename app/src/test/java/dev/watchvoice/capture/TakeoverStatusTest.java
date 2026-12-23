@@ -82,4 +82,11 @@ public final class TakeoverStatusTest {
     @Test public void controlServiceOnlyTargetsCoros() {
         assertEquals("com.yf.smart.coros.dist", CorosControlService.COROS_PACKAGE);
     }
+
+    @Test public void mentionsTakeoverBeingOffOnlyToPeopleWhoUsedIt() {
+        assertTrue(TakeoverStatus.showOffNotice(true, false, false));
+        assertFalse("never set up", TakeoverStatus.showOffNotice(false, false, false));
+        assertFalse("on", TakeoverStatus.showOffNotice(true, true, false));
+        assertFalse("hidden", TakeoverStatus.showOffNotice(true, false, true));
+    }
 }

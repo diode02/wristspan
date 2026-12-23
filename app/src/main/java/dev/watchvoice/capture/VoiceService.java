@@ -30,6 +30,7 @@ import android.os.SystemClock;
 import android.util.Log;
 
 import dev.watchvoice.R;
+import dev.watchvoice.audio.LiveSpeechEnd;
 import dev.watchvoice.audio.OggOpus;
 import dev.watchvoice.groq.SpeechEngine;
 import dev.watchvoice.storage.RecordingFiles;
@@ -120,6 +121,17 @@ public final class VoiceService extends Service {
     private long replyStartedAt, replyKeepaliveAt;
     private int replyWatchState;
     private boolean replyEndSent;
+    /** The watch closed its voice screen for the current reply session. */
+    private volatile boolean replyClosed;
+    // Session whose recording WristSpan ended while the watch still listens. Its later audio is
+    // ignored, and the voice screen stays open with WristSpan's text until the result is shown.
+    private long heldSession = -1;
+    private long heldSince;
+    private boolean heldSilent;
+    private final Runnable holdScreen = this::holdScreen;
+    private static final long MAX_HOLD_MS = 25_000;
+    // Ends the recording when the user stops talking; null while WristSpan is not answering.
+    private LiveSpeechEnd speechEnd;
     // Outcome waiting for the watch to close its voice screen; it drops notifications before.
     private long noticeSession = -1;
     private String noticeText;
@@ -681,12 +693,15 @@ public final class VoiceService extends Service {
             if (p.session == replySession && p.status != replyWatchState
                     && (p.status == 2 || p.status == 4)) {
                 replyWatchState = p.status;
+                if (p.status == 4) replyClosed = true;
+                worker.removeCallbacks(holdScreen);
                 log("VOICE_REPLY watchState=" + p.status + " t+" + replyElapsed());
             }
             if (p.status == 4 && p.session == noticeSession) {
                 worker.removeCallbacks(sendNotice);
                 worker.postDelayed(sendNotice, 500);
             }
+            if (recording == null && p.session == heldSession) return;
             if (recording == null
                     && p.session == lastFinished
                     && SystemClock.elapsedRealtime() - lastFinishedAt < 5000) return;
@@ -716,8 +731,11 @@ public final class VoiceService extends Service {
                 sequence = p.sequence;
                 packets++;
                 voicePackets++;
-                for (int i = 0; i < p.audio.length; i += p.frameBytes)
-                    recording.add(Arrays.copyOfRange(p.audio, i, i + p.frameBytes));
+                for (int i = 0; i < p.audio.length; i += p.frameBytes) {
+                    byte[] frame = Arrays.copyOfRange(p.audio, i, i + p.frameBytes);
+                    recording.add(frame);
+                    if (speechEnd != null) speechEnd.add(frame);
+                }
                 worker.removeCallbacks(idle);
                 worker.postDelayed(idle, 4000);
                 if (SystemClock.elapsedRealtime() - corosStoppedAt >= COROS_RESTOP_MS) {
@@ -740,6 +758,7 @@ public final class VoiceService extends Service {
 
     private void finishRecording(String reason) {
         worker.removeCallbacks(idle);
+        stopSpeechEnd();
         if (recording == null) return;
         OggOpus writer = recording;
         recording = null;
@@ -800,11 +819,67 @@ public final class VoiceService extends Service {
     /** Worker thread. A new watch session started. */
     private void beginReplies() {
         replyWatchState = 0;
+        replyClosed = false;
+        heldSession = -1;
+        worker.removeCallbacks(holdScreen);
         replyKeepaliveAt = 0;
         replyEndSent = false;
         replyStartedAt = SystemClock.elapsedRealtime();
         replySession = repliesEnabled() && voiceReply != null ? session : -1;
+        stopSpeechEnd();
+        if (replySession == session) {
+            final long target = session;
+            speechEnd = new LiveSpeechEnd(
+                    heard -> worker.post(() -> speechEnded(target, heard)),
+                    error -> log("SPEECH_END unavailable: " + error));
+        }
         keepReplying();
+    }
+
+    private void stopSpeechEnd() {
+        if (speechEnd == null) return;
+        speechEnd.close();
+        speechEnd = null;
+    }
+
+    /**
+     * Worker thread. Ends the recording but not the watch session. After "done" the watch shows
+     * a loading screen for about 7 s that drops text and notifications, so "done" has to wait
+     * for a result that replaces that screen.
+     */
+    private void speechEnded(long target, boolean heard) {
+        if (recording == null || session != target || replySession != target || replyEndSent)
+            return;
+        log("VOICE_REPLY " + (heard ? "speech ended" : "no speech") + " t+" + replyElapsed());
+        heldSilent = !heard;
+        heldSession = target;
+        heldSince = SystemClock.elapsedRealtime();
+        finishRecording("Complete");
+        holdScreen();
+    }
+
+    /** Worker thread. Keeps the watch's voice screen open while a held recording is processed. */
+    private void holdScreen() {
+        worker.removeCallbacks(holdScreen);
+        if (heldSession < 0 || heldSession != replySession || replyWatchState != 0) return;
+        long now = SystemClock.elapsedRealtime();
+        if (now - heldSince >= MAX_HOLD_MS) return;
+        if (now - corosStoppedAt >= COROS_RESTOP_MS) {
+            corosStoppedAt = now;
+            takeover.voiceStarted();
+        }
+        sendReply(heldSession, "working",
+                CorosVoiceWire.text(heldSession, getString(R.string.watch_voice_working)), 0);
+        worker.postDelayed(holdScreen, 1000);
+    }
+
+    /** Worker thread. Asks the watch to stop recording, as COROS does. It then reports state 2. */
+    private void endListening(long target, String reason) {
+        if (recording == null || session != target || replySession != target || replyEndSent)
+            return;
+        replyEndSent = true;
+        log("VOICE_REPLY " + reason + " t+" + replyElapsed());
+        sendReply(target, "done", CorosVoiceWire.done(target), 0);
     }
 
     /**
@@ -815,9 +890,7 @@ public final class VoiceService extends Service {
         if (replySession != session || recording == null || replyEndSent) return;
         long now = SystemClock.elapsedRealtime();
         if (now - replyStartedAt >= MAX_LISTEN_MS) {
-            replyEndSent = true;
-            log("VOICE_REPLY listening limit reached");
-            sendReply(session, "done", CorosVoiceWire.done(session), 0);
+            endListening(session, "listening limit reached");
             return;
         }
         if (now - replyKeepaliveAt < 1000) return;
@@ -830,13 +903,12 @@ public final class VoiceService extends Service {
     private RecordingProcessor.Progress startReplies() {
         if (replySession != session) return RecordingProcessor.Progress.NONE;
         final long target = session;
-        final boolean closed = replyWatchState == 4;
-        log("VOICE_REPLY recordingEnded t+" + replyElapsed() + (closed ? " closed" : ""));
+        log("VOICE_REPLY recordingEnded t+" + replyElapsed() + (replyClosed ? " closed" : ""));
         return new RecordingProcessor.Progress() {
             private volatile boolean answered;
 
             @Override public boolean answer(String label, LongFunction<byte[]> frame) {
-                if (closed || answered || target != replySession) return false;
+                if (replyClosed || answered || target != replySession) return false;
                 byte[] done = CorosVoiceWire.done(target);
                 byte[] result;
                 try {
@@ -848,6 +920,7 @@ public final class VoiceService extends Service {
                 answered = true;
                 // COROS sends "done", then the result about 70 ms later.
                 worker.post(() -> {
+                    worker.removeCallbacks(holdScreen);
                     sendReply(target, "done", done, 0);
                     worker.postDelayed(() -> sendReply(target, label, result, 0), 70);
                 });
@@ -857,12 +930,29 @@ public final class VoiceService extends Service {
             @Override public void outcome(String text) {
                 if (answered) return;
                 worker.post(() -> {
-                    if (!closed) sendReply(target, "done", CorosVoiceWire.done(target), 0);
-                    // The watch has no screen for this result: show it as a notification.
+                    boolean current = target == replySession;
+                    if (current) worker.removeCallbacks(holdScreen);
                     worker.removeCallbacks(sendNotice);
+                    if (current && heldSession == target && replyWatchState == 0) {
+                        // The watch closes the screen itself about 8 s after the last text. Stop
+                        // COROS once more so it can't rejoin and cover the result by then.
+                        corosStoppedAt = SystemClock.elapsedRealtime();
+                        takeover.voiceStarted();
+                        // Transcription can invent words for silence, so don't report on them.
+                        if (heldSilent && RecordingProcessor.nothingDone(text)) {
+                            sendReply(target, "result", CorosVoiceWire.text(
+                                    target, getString(R.string.watch_voice_silent)), 0);
+                            return;
+                        }
+                        sendReply(target, "result", CorosVoiceWire.text(target, text), 0);
+                        if (CorosVoiceWire.fits(text)) return;
+                    } else if (current && !replyClosed) {
+                        sendReply(target, "done", CorosVoiceWire.done(target), 0);
+                    }
+                    // Not shown, or not in full: use a notification once the screen has closed.
                     noticeSession = target;
                     noticeText = text;
-                    worker.postDelayed(sendNotice, closed ? 500 : NOTICE_FALLBACK_MS);
+                    worker.postDelayed(sendNotice, current && replyClosed ? 500 : NOTICE_FALLBACK_MS);
                 });
             }
         };

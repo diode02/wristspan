@@ -19,6 +19,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import dev.watchvoice.R;
+import dev.watchvoice.capture.CorosTakeover;
 import dev.watchvoice.groq.GroqHealth;
 
 import java.util.List;
@@ -27,7 +28,7 @@ import java.util.List;
 public final class MainActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private TextView inboxTab, shoppingTab;
-    private LinearLayout setupPrompt;
+    private LinearLayout setupPrompt, takeoverOff;
     private ShoppingPanel shoppingPanel;
     private InboxPanel inboxPanel;
     private Button statusNotice;
@@ -123,6 +124,31 @@ public final class MainActivity extends Activity {
         setupParams.topMargin = views.dp(8);
         header.addView(setupPrompt, setupParams);
 
+        takeoverOff = views.column();
+        takeoverOff.setBackground(views.shape(views.surface(), 14));
+        views.pad(takeoverOff, 14, 12, 14, 0);
+        takeoverOff.addView(views.title(getString(R.string.takeover_off_title), 15));
+        TextView offDetail =
+                views.label(getString(R.string.takeover_off_detail), 13, views.muted());
+        views.pad(offDetail, 0, 3, 0, 0);
+        takeoverOff.addView(offDetail);
+        LinearLayout offActions = views.row();
+        offActions.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+        offActions.addView(views.action("Hide", views.muted(), 0, () -> {
+            CorosTakeover.hideOffNotice(this);
+            updateStatus();
+        }));
+        offActions.addView(views.action("Turn on", views.accent(), 0, () -> {
+            // If Shizuku isn't ready, the status banner takes over and leads to the fix.
+            CorosTakeover.setEnabled(this, true);
+            updateStatus();
+        }));
+        takeoverOff.addView(offActions);
+        LinearLayout.LayoutParams offParams =
+                new LinearLayout.LayoutParams(MATCH, UiViews.WRAP);
+        offParams.topMargin = views.dp(8);
+        header.addView(takeoverOff, offParams);
+
         inboxPanel = new InboxPanel(this, views, state, this::syncBackCallback, this::openLinkedShopping);
         root.addView(inboxPanel.view(), new LinearLayout.LayoutParams(MATCH, 0, 1));
         shoppingPanel = new ShoppingPanel(this, views);
@@ -145,7 +171,7 @@ public final class MainActivity extends Activity {
         startActivity(new Intent(this, StatusActivity.class));
     }
 
-    /** One icon and at most one banner: the most important problem, or nothing. */
+    /** One icon and at most one notice: setup, the most important problem, or takeover off. */
     private void updateStatus() {
         boolean setup = WatchConnection.showSetupPrompt(this);
         setupPrompt.setVisibility(setup ? View.VISIBLE : View.GONE);
@@ -153,6 +179,8 @@ public final class MainActivity extends Activity {
         HealthCheck.Item top = HealthCheck.top(items);
         boolean banner = !setup && top != null;
         statusNotice.setVisibility(banner ? View.VISIBLE : View.GONE);
+        takeoverOff.setVisibility(!setup && !banner && page == Page.INBOX
+                && CorosTakeover.showOffNotice(this) ? View.VISIBLE : View.GONE);
         if (banner) statusNotice.setText(top.title() + " · Fix");
         HealthCheck.Level level = HealthCheck.overall(items);
         if (level == shownLevel) return;
@@ -195,6 +223,7 @@ public final class MainActivity extends Activity {
             inboxPanel.dismissPage();
             shoppingPanel.refresh();
         }
+        updateStatus();
         syncBackCallback();
     }
 

@@ -93,6 +93,8 @@ These apply when voice takeover has stopped COROS for the session:
 
 - The watch closes a session after about 8 s without any phone reply (state `4`, then `2`). Replies sent after that are acknowledged but not shown. **An ack does not mean the watch displayed anything.**
 - Sending partial text about once a second while audio arrives keeps the session open. The text appears under the watch's own "Listening" label.
+- Without `done`, text sent after the user stops talking is still shown, for example a result. The watch closes the screen about 8 s after the last text (state `4`, then `2`).
+- Sending `done` while the watch is recording stops it within about 0.2 s (state `2`) and opens the loading screen. A second `done` starts its 7 s again.
 - Pressing the digital dial ends recording: the watch sends state `2`, shows a loading symbol and waits. Text sent after that is not shown. After `done` the loading screen stays for about 7 s and then closes (state `4`); an intent result or tip replaces it at once with the watch's own screen. The back button closes it at once too, but cancels the session. No-slot intent results for intents 0 or 9, and phone states 2, 5 or 6, did not close it sooner. The preset tip `sid_notice_command_not_supported,va_open_sport_tip` (intent 5) closes it in 1–2 s with "Command not supported".
 - Android restarts COROS within seconds, and about 10 s into a long session it rejoins and answers "try again". WristSpan stops COROS again every 6 s while audio is still arriving.
 
