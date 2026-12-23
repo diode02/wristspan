@@ -45,6 +45,11 @@ public final class TakeoverStatus {
         return serviceRunning ? serviceStatus : WAITING_FOR_WATCH;
     }
 
+    /** The home screen mentions a switched-off takeover only to people who have used it. */
+    static boolean showOffNotice(boolean usedBefore, boolean enabled, boolean hidden) {
+        return usedBefore && !enabled && !hidden;
+    }
+
     /** Settings shows Open/Get Shizuku when Shizuku itself needs attention. */
     public static boolean needsShizukuApp(boolean enabled, Access access) {
         return enabled && (access == Access.NOT_RUNNING || access == Access.UNSUPPORTED);

@@ -137,6 +137,11 @@ final class CorosVoiceWire {
         return data.length == 5 && (data[0] & 255) == 0xc3 && data[1] == 0 && data[2] == 1;
     }
 
+    /** Whether the watch can show this text without a cut. */
+    static boolean fits(String text) {
+        return fit(text, MAX_TEXT_BYTES).equals(fit(text, Integer.MAX_VALUE));
+    }
+
     /** Trims to whole UTF-8 characters, marking a cut with an ellipsis. */
     static String fit(String text, int maxBytes) {
         String clean = text == null ? "" : text.trim().replaceAll("\\s+", " ");

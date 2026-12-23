@@ -79,7 +79,7 @@ final class RecordingProcessor {
                     SpeechEngine.lastTranscript = result.text;
                     SpeechEngine.lastAction =
                             result.text.isEmpty()
-                                    ? "No speech recognized"
+                                    ? NO_SPEECH
                                     : "Checking for a supported action…";
                     // Save the transcript before the second network call, even if Android stops the
                     // service.
@@ -104,11 +104,11 @@ final class RecordingProcessor {
                     if (!output.isFile()) return;
                     String outcome;
                     String performedAction = null;
-                    if (result.text.isEmpty()) outcome = "No speech recognized";
+                    if (result.text.isEmpty()) outcome = NO_SPEECH;
                     else if (routeError != null) outcome = routeError + "; transcript saved";
                     else if (!usableForActions) outcome = "Interrupted recording; no action taken";
                     else if (decision == null || decision.action == VoiceAction.NONE)
-                        outcome = "No supported action found";
+                        outcome = NO_ACTION;
                     else {
                         Performed performed = perform(decision, output, progress);
                         outcome = performed.outcome;
@@ -157,6 +157,14 @@ final class RecordingProcessor {
     }
 
     /** What an action did: the outcome shown in the app, and the action ID if it ran. */
+    private static final String NO_ACTION = "No supported action found";
+    private static final String NO_SPEECH = "No speech recognized";
+
+    /** Whether this outcome means there was no command to act on. */
+    static boolean nothingDone(String outcome) {
+        return NO_ACTION.equals(outcome) || NO_SPEECH.equals(outcome);
+    }
+
     private record Performed(String action, String outcome) {}
 
     static final String ALARM_TOO_FAR =
@@ -225,7 +233,7 @@ final class RecordingProcessor {
                                         ? "Alarm needs a time"
                                         : "Reminder needs a time");
             default:
-                return new Performed(null, "No supported action found");
+                return new Performed(null, NO_ACTION);
         }
     }
 

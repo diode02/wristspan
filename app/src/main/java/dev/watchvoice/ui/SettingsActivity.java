@@ -246,7 +246,7 @@ public final class SettingsActivity extends Activity {
         shizukuAccess = addAction(card, "Allow in Shizuku",
                 () -> Shizuku.requestPermission(REQUEST_SHIZUKU));
         takeover.setOnCheckedChangeListener((button, checked) -> {
-            takeoverPrefs.edit().putBoolean(CorosTakeover.ENABLED, checked).apply();
+            CorosTakeover.setEnabled(this, checked);
             updateWatch();
         });
     }

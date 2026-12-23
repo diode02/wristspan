@@ -49,15 +49,15 @@ COROS also hears the watch's voice button. When it doesn't understand a command,
 
 Voice takeover needs [Shizuku](https://shizuku.rikka.app/), a free app that lets WristSpan close COROS without root. To set it up, open the gear, then **Watch voice button**, and turn on **Answer the voice button**. WristSpan then shows the next step: install Shizuku, start it, and allow WristSpan.
 
-With voice takeover on, press the watch's digital dial when you finish speaking. WristSpan also starts the watch's own **timer**: say "Set a timer for 10 minutes" or "Timer one hour thirty", press the dial, and the watch shows its timer. Timers can run from 1 second to just under 24 hours.
+With voice takeover on, WristSpan stops listening when you stop talking: after 1.5 seconds of silence, or 3 seconds once you have talked for more than 6 seconds. You can still press the watch's digital dial to finish sooner, which helps in noisy places. If nobody speaks, it stops after 10 seconds. WristSpan also starts the watch's own **timer**: say "Set a timer for 10 minutes" or "Timer one hour thirty", and the watch shows its timer. Timers can run from 1 second to just under 24 hours.
 
 Alarms and reminders work the same way. "Set an alarm for 7 am" or "Set an alarm for 8.30 tomorrow" sets a one-off alarm for the next time the clock shows that time; the watch shows a short countdown in which you can cancel it. "Set an alarm for 7 every weekday" or "Wake me at 9 on weekends" sets a repeating alarm. The watch only takes a one-off alarm for the next 24 hours, so "Set an alarm for Friday at 7" sets nothing and WristSpan tells you so; say it the day before, or ask for a repeating alarm. "Remind me at 5 pm to call mum", "Remind me tomorrow at 9 about the dentist" or "Remind me in 20 minutes to check the oven" opens the watch's reminder screen, where you confirm or delete it. Times use the phone's clock and time zone. If you leave out the time ("Remind me to call mum"), nothing is set and the watch shows its own hint about saying a time.
 
-For everything else, such as shopping or a command WristSpan didn't understand, the result arrives as a **WristSpan notification on the watch** a few seconds after the voice screen closes, for example "Added: milk, eggs". The watch drops notifications while its voice screen is open, so this takes about 7–8 seconds after you press the dial.
+For everything else, such as shopping or a command WristSpan didn't understand, the result appears on the watch's voice screen, for example "Added: milk, eggs", usually within a few seconds. The screen closes by itself about 8 seconds later. If you press the dial to finish, or the text is too long for that screen, the result arrives as a **WristSpan notification on the watch** once the voice screen has closed.
 
 Shopping understands lists and everyday wording: "Add milk, eggs and bread" adds three items, and "We need bananas" or "Get some oat milk" also work.
 
-Shizuku has to be started again after every phone restart. If voice takeover is on but can't work, WristSpan shows a notification; tap it to fix the setup. Until then, recordings still work, but COROS may ask you to try again. Voice takeover is off by default.
+Shizuku has to be started again after every phone restart. If voice takeover is on but can't work, WristSpan shows a notification; tap it to fix the setup. Until then, recordings still work, but COROS may ask you to try again. Voice takeover is off by default. If you switch it off after using it, the Inbox shows a card that says so, with a button to turn it back on.
 
 ## Do Not Disturb sync
 

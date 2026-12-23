@@ -55,6 +55,14 @@ public final class CorosVoiceWireTest {
         assertTrue(frame.length <= CorosVoiceWire.MAX_TEXT_BYTES + 16);
     }
 
+    @Test public void knowsWhichTextsFitTheVoiceScreen() {
+        assertTrue(CorosVoiceWire.fits("Added: milk, eggs"));
+        assertTrue(CorosVoiceWire.fits("Working…"));
+        assertTrue(CorosVoiceWire.fits("é".repeat(CorosVoiceWire.MAX_TEXT_BYTES / 2)));
+        assertFalse(CorosVoiceWire.fits("é".repeat(CorosVoiceWire.MAX_TEXT_BYTES / 2 + 1)));
+        assertFalse(CorosVoiceWire.fits(RecordingProcessor.ALARM_TOO_FAR));
+    }
+
     private static String checksum(String hexBody) {
         int sum = 0;
         for (int i = 0; i < hexBody.length(); i += 2)
