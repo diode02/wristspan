@@ -8,8 +8,8 @@ import android.content.pm.PackageManager;
 import android.util.Log;
 
 /**
- * Restores a connection the user had requested before the phone restarted, so capture and the
- * voice takeover alert work without opening WristSpan first.
+ * Restores a connection the user had requested before the phone restarted or WristSpan was
+ * updated, so capture and the voice takeover alert work without opening WristSpan first.
  */
 public final class BootReceiver extends BroadcastReceiver {
     private static final String TAG = "WatchVoice";
@@ -17,7 +17,8 @@ public final class BootReceiver extends BroadcastReceiver {
     /** Android-free start rule, kept separate for unit tests. */
     static boolean shouldStart(String action, boolean requested, boolean bluetoothGranted,
             boolean alreadyRunning) {
-        return Intent.ACTION_BOOT_COMPLETED.equals(action)
+        return (Intent.ACTION_BOOT_COMPLETED.equals(action)
+                        || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action))
                 && requested && bluetoothGranted && !alreadyRunning;
     }
 
@@ -30,7 +31,7 @@ public final class BootReceiver extends BroadcastReceiver {
             context.startForegroundService(new Intent(context, VoiceService.class));
         } catch (IllegalStateException | SecurityException e) {
             // The user can still reconnect from the app; keep their Connect choice.
-            Log.w(TAG, "Could not restore the watch connection after restart");
+            Log.w(TAG, "Could not restore the watch connection after restart or update");
         }
     }
 }

@@ -39,7 +39,7 @@ Every feature except watch DND sync uses only Android 13 APIs. DND sync needs An
 
 **Inbox** holds every recording, including ones that added shopping items. Search transcripts, open a note to read or copy it, play or share its source audio, and select recordings for deletion. Shopping recordings link to the items they added. Notes without a transcript still have audio. Inbox doesn’t send or schedule anything automatically.
 
-If the watch disconnects, WristSpan retries while Bluetooth is on. **Disconnect** stops retries. After the phone restarts, WristSpan reconnects on its own if you left it connected. If Android or you force-stop it, reopen WristSpan to resume.
+If the watch disconnects, WristSpan retries while Bluetooth is on. **Disconnect** stops retries. After the phone restarts or WristSpan is updated, it reconnects on its own if you left it connected. If Android or you force-stop it, reopen WristSpan to resume.
 
 **Status.** The pulse icon next to the gear turns amber or red when something needs attention, and a banner under the tabs names the most important problem. Tap either to open **Status**, which checks Bluetooth, the COROS app, the watch link, the Groq key, the watch voice button, notifications, battery use and Do Not Disturb access, each with a button to fix it. It also has **Send a test notification to the watch**, **Connection details**, **Copy status for a bug report** (app and Android version, phone model and the check results; no keys, recordings or transcripts) and **Report a problem**, which opens the GitHub bug form with those fields filled in. The checks run on the phone and send nothing.
 

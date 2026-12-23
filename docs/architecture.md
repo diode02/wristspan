@@ -28,7 +28,7 @@ Voice Inbox is a local view over finalized recordings and their existing transcr
 
 ## Connection and data boundaries
 
-`VoiceService` owns the local GATT client and the reconnect and timeout timers. It closes the client before replacing it and ignores stale callbacks. It searches for a watch that the platform already has connected. A successful connection resets the retry delay. With Bluetooth off, the service waits for the adapter state to change. User Connect/Disconnect choice is persisted. If Android stops the service, reopening WristSpan can restore the requested connection, and after a phone restart `BootReceiver` restores it without opening the app.
+`VoiceService` owns the local GATT client and the reconnect and timeout timers. It closes the client before replacing it and ignores stale callbacks. It searches for a watch that the platform already has connected. A successful connection resets the retry delay. With Bluetooth off, the service waits for the adapter state to change. User Connect/Disconnect choice is persisted. If Android stops the service, reopening WristSpan can restore the requested connection, and after a phone restart or an app update `BootReceiver` restores it without opening the app.
 
 On supported hardware, [DND sync](dnd-sync.md) uses the **same** GATT client. Voice capture takes priority over initiating DND traffic. Keep protocol operations narrowly matched to the intended service, characteristic, and response.
 
