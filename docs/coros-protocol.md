@@ -22,6 +22,21 @@ All three voice characteristics sit in service `dc522617-9a51-4bbf-b0e0-d3c538b3
 
 `type 00 01 len <protobuf payload> checksum`. The checksum is the sum of every byte after the type byte and before the checksum, mod 256 (the same rule as the DND `a7` frame). One voice result used `c3 00 02 len 00 <payload> checksum`. The meaning of the `02` and the extra `00` is unknown.
 
+## Activity status
+
+While an activity is open, the watch sends `0d 00 06 <len> <protobuf> <checksum>` on handle 0x19 about once a second (longest silence seen on a live link: 27 s). Field 1 is a time. Field 2, when present, is a status block; its field 1 differs by activity type and its field 3 is the state. Frames without field 2 carry live data only, including location and heart rate, so treat raw captures as private.
+
+| State | Seen when |
+| --- | --- |
+| `1` | Activity start screen |
+| `2` | Recording |
+| `3` | Paused |
+| `4` | Finished |
+| `5` | Paused activity went silent for 9 minutes, then resumed (probably "resume later") |
+| absent (`0`) | Discarded or left |
+
+After a Bluetooth reconnect the watch sends its state again. One live-data frame can follow the end of an activity. Pressing the voice button on a start screen sends state `0` and then `1` about 1 ms apart, some 150 ms before the voice session starts, so WristSpan waits 2 s before it treats an activity as ended.
+
 ## Voice session
 
 ### Watch → phone (`c2`, handle 0x43)

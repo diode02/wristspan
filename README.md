@@ -57,7 +57,7 @@ For everything else, such as shopping or a command WristSpan didn't understand, 
 
 Shopping understands lists and everyday wording: "Add milk, eggs and bread" adds three items, and "We need bananas" or "Get some oat milk" also work.
 
-Shizuku has to be started again after every phone restart. If voice takeover is on but can't work, WristSpan shows a notification; tap it to fix the setup. Until then, recordings still work, but COROS may ask you to try again. Voice takeover is off by default. If you switch it off after using it, the Inbox shows a card that says so, with a button to turn it back on.
+Shizuku has to be started again after every phone restart. If voice takeover is on but can't work, WristSpan shows a notification; tap it to fix the setup. Until then, recordings still work, but COROS may ask you to try again. Voice takeover is off by default. While an activity is open on the watch, from its start screen until you finish it, WristSpan leaves COROS alone: COROS answers the voice button, as if voice takeover were off. If you switch voice takeover off after using it, the Inbox shows a card that says so, with a button to turn it back on.
 
 ## Do Not Disturb sync
 

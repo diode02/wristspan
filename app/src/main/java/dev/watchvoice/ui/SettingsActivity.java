@@ -239,7 +239,7 @@ public final class SettingsActivity extends Activity {
         views.pad(takeoverStatus, 0, 3, 0, 7);
         card.addView(takeoverStatus);
         card.addView(views.label(
-                "WristSpan answers instead of COROS and handles shopping, timers, alarms and reminders. Other COROS voice commands stop working. Needs Shizuku.",
+                "WristSpan answers instead of COROS and handles shopping, timers, alarms and reminders. Other COROS voice commands stop working, except during activities, when COROS answers. Needs Shizuku.",
                 13, views.muted()));
         views.gap(card, 6);
         shizukuOpen = addAction(card, "Open Shizuku", this::openShizuku);
