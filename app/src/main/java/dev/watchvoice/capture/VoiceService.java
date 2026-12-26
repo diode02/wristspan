@@ -165,6 +165,9 @@ public final class VoiceService extends Service {
                     }
                 }
             };
+    // COROS must keep running, and answer the watch, while an activity is open on it.
+    private final WatchActivity activity = new WatchActivity();
+    private boolean activityLogged;
     private RecordingProcessor processor;
     private CorosTakeover takeover;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -612,6 +615,7 @@ public final class VoiceService extends Service {
                                 worker.removeCallbacks(connectionTimeout);
                                 retryDelay.reset();
                                 linkReady = true;
+                                activity.linked(SystemClock.elapsedRealtime());
                                 linked = true;
                                 configureDnd(client);
                                 state(getString(R.string.watch_connected));
@@ -683,6 +687,13 @@ public final class VoiceService extends Service {
                             + voicePackets
                             + " latestHandle="
                             + handle);
+        long now = SystemClock.elapsedRealtime();
+        boolean activityFrame = activity.received(data, now);
+        if (activity.open(now) != activityLogged) {
+            activityLogged = !activityLogged;
+            log("WATCH_ACTIVITY " + (activityLogged ? "open" : "ended"));
+        }
+        if (activityFrame) return;
         if (replySession >= 0 && CorosVoiceWire.isAck(data)) {
             log("VOICE_REPLY ack=" + CorosVoiceWire.hex(data) + " t+" + replyElapsed());
             return;
@@ -709,7 +720,7 @@ public final class VoiceService extends Service {
                 if (recording != null && p.session != session) finishRecording("New watch session");
                 if (recording == null) {
                     // Stop COROS before it can answer this session with "try again".
-                    takeover.voiceStarted();
+                    stopCoros();
                     corosStoppedAt = SystemClock.elapsedRealtime();
                     session = p.session;
                     beginReplies();
@@ -740,7 +751,7 @@ public final class VoiceService extends Service {
                 worker.postDelayed(idle, 4000);
                 if (SystemClock.elapsedRealtime() - corosStoppedAt >= COROS_RESTOP_MS) {
                     corosStoppedAt = SystemClock.elapsedRealtime();
-                    takeover.voiceStarted();
+                    stopCoros();
                 }
                 keepReplying();
                 if (recording.frameCount() >= 18000) finishRecording("90-second recording limit");
@@ -811,9 +822,18 @@ public final class VoiceService extends Service {
         }
     }
 
-    /** Voice replies need voice takeover: otherwise COROS answers the watch itself. */
+    /**
+     * Worker thread. Voice replies need voice takeover: otherwise COROS answers the watch itself,
+     * as it also does during an activity.
+     */
     private boolean repliesEnabled() {
-        return CorosTakeover.enabled(this);
+        return CorosTakeover.enabled(this) && !activity.open(SystemClock.elapsedRealtime());
+    }
+
+    /** Worker thread. Every stop goes through here, so COROS is never stopped in an activity. */
+    private void stopCoros() {
+        if (!activity.open(SystemClock.elapsedRealtime())) takeover.voiceStarted();
+        else if (CorosTakeover.enabled(this)) log("VOICE_TAKEOVER skipped: activity open");
     }
 
     /** Worker thread. A new watch session started. */
@@ -866,7 +886,7 @@ public final class VoiceService extends Service {
         if (now - heldSince >= MAX_HOLD_MS) return;
         if (now - corosStoppedAt >= COROS_RESTOP_MS) {
             corosStoppedAt = now;
-            takeover.voiceStarted();
+            stopCoros();
         }
         sendReply(heldSession, "working",
                 CorosVoiceWire.text(heldSession, getString(R.string.watch_voice_working)), 0);
@@ -937,7 +957,7 @@ public final class VoiceService extends Service {
                         // The watch closes the screen itself about 8 s after the last text. Stop
                         // COROS once more so it can't rejoin and cover the result by then.
                         corosStoppedAt = SystemClock.elapsedRealtime();
-                        takeover.voiceStarted();
+                        stopCoros();
                         // Transcription can invent words for silence, so don't report on them.
                         if (heldSilent && RecordingProcessor.nothingDone(text)) {
                             sendReply(target, "result", CorosVoiceWire.text(
