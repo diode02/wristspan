@@ -6,12 +6,17 @@ WristSpan is in beta. Versions before 0.20 are listed on the [releases page](htt
 
 ## [Unreleased]
 
+## [0.25] - 2026-12-26
+
 ### Added
 
 - **Hands-free finish.** With voice takeover on, WristSpan stops listening when you stop talking, so you no longer have to press the dial. If nobody speaks, it stops after 10 seconds.
 - **Results on the voice screen.** Results such as "Added: milk, eggs" now appear on the watch's voice screen, usually within a few seconds, instead of as a notification after its loading screen. Pressing the dial still works as before.
-- **Activities are left to COROS.** While an activity is open on the watch, voice takeover pauses by itself, so WristSpan no longer closes COROS during a workout and COROS answers its own voice commands.
 - The Inbox shows a card when "Answer the voice button" is switched off, with a button to turn it back on.
+
+### Fixed
+
+- With voice takeover on, using the voice button during a workout closed the COROS app. While an activity is open on the watch, WristSpan now leaves COROS running, and COROS answers its own voice commands.
 
 ## [0.24] - 2026-12-23
 
@@ -82,6 +87,7 @@ WristSpan is in beta. Versions before 0.20 are listed on the [releases page](htt
 
 - WristSpan is now licensed under the GNU General Public License v3.0 or later.
 
+[0.25]: https://github.com/diode02/wristspan/releases/tag/v0.25
 [0.24]: https://github.com/diode02/wristspan/releases/tag/v0.24
 [0.23]: https://github.com/diode02/wristspan/releases/tag/v0.23
 [0.22]: https://github.com/diode02/wristspan/releases/tag/v0.22
