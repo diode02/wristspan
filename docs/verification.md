@@ -2,6 +2,10 @@
 
 Run the [Gradle and hook checks](development.md#setup-and-checks) relevant to the change. Use a disposable recording or test data on a device and do not install or toggle settings on someone else’s device without their authorization. Record the build, Android version, watch model, and what you actually observed. A passing build is not a hardware result.
 
+## What is already automated
+
+The [voice command tests](development.md#voice-command-tests) check how phrases are understood and the exact messages sent to the watch. You don't need to speak every command after a change. On the watch, check one command of each kind the change touches, because only the watch shows what it displays.
+
 ## Settings and voice
 
 - Check Recordings, Shopping, Settings, and a dialog in both Android light and dark themes. Run the palette contrast test after changing colors.
@@ -29,6 +33,7 @@ Run the [Gradle and hook checks](development.md#setup-and-checks) relevant to th
 - With takeover on, start an activity and use the voice button on its start screen, while recording and while paused: COROS answers, and the log shows `VOICE_TAKEOVER skipped: activity open` and no `stopped COROS`. Turn phone Bluetooth off and on during the activity and repeat. After finishing, and after discarding, WristSpan answers again.
 - Switch **Answer the voice button** off: the Inbox shows the "COROS is answering the voice button" card. **Turn on** switches it back on; **Hide** removes the card until the next time it is switched off.
 - Say "Set a timer for 2 minutes", once without touching the dial and once pressing it: the watch shows its own 2-minute timer, and the Inbox entry says **Timer on watch: 2 min**. A timer without a length, or with takeover off, must not send anything from WristSpan.
+- Say "Check sleep", "Turn on flashlight" and "Open hike": the watch opens each one, the hike only as far as its start screen, and the Inbox entry says **Opened on watch: …**. "How's the weather?" opens the weather. "Start a bike ride" and "Turn off flashlight" must open nothing.
 - Say "Set an alarm for 7 am": the watch shows the alarm for 07:00 with its cancel countdown, and the Inbox says **Alarm sent to watch**. Cancel it on the watch if you don't want it.
 - Say "Set an alarm for 7 every weekday": the watch's alarm list shows a repeating 07:00 alarm for Monday to Friday, and the Inbox says **Alarm sent to watch: 07:00 on weekdays**. Delete it afterwards.
 - Say "Set an alarm for Friday at 7" (on a day other than Thursday): nothing is set, and the watch then shows a WristSpan notification beginning **Alarm not set**.

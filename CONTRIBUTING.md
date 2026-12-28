@@ -18,4 +18,5 @@ This adds a `Signed-off-by: Your Name <you@example.com>` line to the commit mess
 
 - Follow [AGENTS.md](AGENTS.md) and [Development](docs/development.md) for setup, checks, and commit message style (Conventional Commits).
 - Run `./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`.
+- If you change how voice commands are understood, add phrases and run the [voice command tests](docs/development.md#voice-command-tests).
 - Keep keys, recordings, transcripts, Bluetooth captures and device identifiers out of commits. Use synthetic test data.
