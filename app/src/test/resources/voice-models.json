@@ -1,0 +1,4 @@
+{
+  "groq-20b": {"endpoint": "https://api.groq.com/openai/v1/chat/completions", "model": "openai/gpt-oss-20b", "key": "GROQ_EVAL_KEY"},
+  "local": {"endpoint": "http://127.0.0.1:18766/v1/chat/completions", "model": "openai/gpt-oss-20b", "key": "LOCAL_EVAL_KEY"}
+}

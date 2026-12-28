@@ -12,6 +12,7 @@ WristSpan is an unofficial Android companion for COROS watches. The Java app is 
 
 - Use JDK 17, Android SDK Platform 35, and Build Tools 35.0.0. Install local Git hooks with `npm ci`.
 - For Android changes run `./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`. Host-only Java compilation is not enough.
+- For changes to the voice prompt, actions, watch messages or model, follow [Voice command tests](docs/development.md#voice-command-tests): add phrases, run `scripts/voice-eval.sh local`, and report its score. Never copy a `heldout` phrase into the prompt.
 - For hook changes run `npm run test:hooks`. Use Conventional Commit subjects. Do not claim device verification unless you ran it.
 
 ## Load only what the task needs
@@ -19,6 +20,7 @@ WristSpan is an unofficial Android companion for COROS watches. The Java app is 
 | Task | Read |
 | --- | --- |
 | Setup, Git hooks, build, signing, or installation | [Development](docs/development.md) |
+| Adding or changing a voice command, prompt or model | [Voice command tests](docs/development.md#voice-command-tests) |
 | Module boundaries, recordings, Groq, shopping, or storage | [Architecture](docs/architecture.md) |
 | Bluetooth control, Android Modes, or DND behavior | [Do Not Disturb sync](docs/dnd-sync.md) |
 | UI, device, or release acceptance checks | [Verification](docs/verification.md) |

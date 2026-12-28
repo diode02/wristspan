@@ -1,0 +1,318 @@
+Shopping, add oat milk.
+    Added: oat milk
+    text only
+Add milk, eggs and bread.
+    Added: milk, eggs, bread
+    text only
+We need bananas.
+    Added: bananas
+    text only
+Get some oat milk.
+    Added: oat milk
+    text only
+We are out of eggs.
+    Added: eggs
+    text only
+Add two bananas and a loaf of bread.
+    Added: two bananas, a loaf of bread
+    text only
+Put toothpaste on the shopping list.
+    Added: toothpaste
+    text only
+I need to buy coffee.
+    Added: coffee
+    text only
+We ran out of dishwasher tablets.
+    Added: dishwasher tablets
+    text only
+Add rice, pasta and olive oil to my list.
+    Added: rice, pasta, olive oil
+    text only
+Buy cat food.
+    Added: cat food
+    text only
+Set a timer for 2 minutes.
+    Timer on watch: 2 min
+    timer c30002120010ac021802200d2a09070a05088f0210780083
+Timer one hour thirty.
+    Timer on watch: 1 h 30 min
+    timer c30002130010ac021802200d2a0a080a06088f0210982a00d1
+Start a timer for ten minutes.
+    Timer on watch: 10 min
+    timer c30002130010ac021802200d2a0a080a06088f0210d80400eb
+Set a timer for 45 seconds.
+    Timer on watch: 45 s
+    timer c30002120010ac021802200d2a09070a05088f02102d0038
+Set a 15 minute timer.
+    Timer on watch: 15 min
+    timer c30002130010ac021802200d2a0a080a06088f02108407009a
+Set a 50 minute timer.
+    Timer on watch: 50 min
+    timer c30002130010ac021802200d2a0a080a06088f0210b81700de
+Countdown from 30 seconds.
+    Timer on watch: 30 s
+    timer c30002120010ac021802200d2a09070a05088f02101e0029
+Set a timer for an hour and a quarter.
+    Timer on watch: 1 h 15 min
+    timer c30002130010ac021802200d2a0a080a06088f0210942300c6
+Timer for five minutes please.
+    Timer on watch: 5 min
+    timer c30002130010ac021802200d2a0a080a06088f0210ac0200bd
+Start a three minute egg timer.
+    Timer on watch: 3 min
+    timer c30002130010ac021802200d2a0a080a06088f0210b40100c4
+Set an alarm for 7 am.
+    Alarm sent to watch: Tue 22 Dec, 07:00
+    alarm c300021a0010ac02180220012a110f0a08080110d0d29ac3010a030883020024
+Wake me up at 6:30.
+    Alarm sent to watch: Tue 22 Dec, 06:30
+    alarm c300021a0010ac02180220012a110f0a08080110c8c49ac3010a03088302000e
+Set an alarm for 8.30 am tomorrow.
+    Alarm sent to watch: Tue 22 Dec, 08:30
+    alarm c300021a0010ac02180220012a110f0a08080110e8fc9ac3010a030883020066
+Alarm at 11 pm tonight.
+    Alarm sent to watch: Mon 21 Dec, 23:00
+    alarm c300021a0010ac02180220012a110f0a08080110d0f198c3010a030883020041
+Alarm at 7 am every weekday.
+    Alarm sent to watch: 07:00 on weekdays
+    alarm c300021c0010ac02180220012a13110a08080110d0d29ac3010a05088302101f005b
+Wake me at 9 am on weekends.
+    Alarm sent to watch: 09:00 on weekends
+    alarm c300021c0010ac02180220012a13110a08080110f096b0c3010a0508830210600096
+Set an alarm for Friday at 7 am.
+    Alarm not set: the watch only takes one-off alarms for the next 24 hours. Say it the day before, or ask for a repeating alarm
+    text only
+Set an alarm for 6 am every Monday and Wednesday.
+    Alarm sent to watch: 06:00 on Mon, Wed
+    alarm c300021c0010ac02180220012a13110a08080110c0d99fc3010a050883021005003d
+Set an alarm for 8 am today.
+    Alarm not set: the watch only takes one-off alarms for the next 24 hours. Say it the day before, or ask for a repeating alarm
+    text only
+Wake me tomorrow at quarter past six in the morning.
+    Alarm sent to watch: Tue 22 Dec, 06:15
+    alarm c300021a0010ac02180220012a110f0a08080110c4bd9ac3010a030883020003
+Set an alarm for 5 am every day.
+    Alarm sent to watch: 05:00 every day
+    alarm c300021c0010ac02180220012a13110a08080110b09a9ac3010a05088302107f0063
+Set an alarm for the 24th of December at 9 am.
+    Alarm not set: the watch only takes one-off alarms for the next 24 hours. Say it the day before, or ask for a repeating alarm
+    text only
+Remind me at 5 pm to call mum.
+    Reminder sent to watch: Mon 21 Dec, 17:00 – Call mum
+    reminder c30002240010ac02180220ff012a1a100a08080110f0c897c3010a04080210080843616c6c206d756dd3
+Remind me tomorrow at 9 am about the dentist.
+    Reminder sent to watch: Tue 22 Dec, 09:00 – Dentist
+    reminder c30002230010ac02180220ff012a19100a08080110f08a9bc3010a04080210070744656e7469737485
+Remind me in 20 minutes to check the oven.
+    Reminder sent to watch: Mon 21 Dec, 14:25 – Check the oven
+    reminder c300022a0010ac02180220ff012a20100a080801109c8097c3010a040802100e0e436865636b20746865206f76656e7b
+Remind me on Friday at 10 am to water the plants.
+    Reminder sent to watch: Fri 25 Dec, 10:00 – Water the plants
+    reminder c300022c0010ac02180220ff012a22100a080801108090abc3010a04080210101057617465722074686520706c616e74738a
+Remind me at 8 am to take my vitamins.
+    Reminder sent to watch: Tue 22 Dec, 08:00 – Take my vitamins
+    reminder c300022c0010ac02180220ff012a22100a08080110e0ee9ac3010a04080210101054616b65206d7920766974616d696e7337
+Remind me in two hours to stretch.
+    Reminder sent to watch: Mon 21 Dec, 16:05 – Stretch
+    reminder c30002230010ac02180220ff012a19100a080801108caf97c3010a0408021007075374726574636844
+Remind me tonight at 9 pm to lock the door.
+    Reminder sent to watch: Mon 21 Dec, 21:00 – Lock the door
+    reminder c30002290010ac02180220ff012a1f100a08080110b0b998c3010a040802100d0d4c6f636b2074686520646f6f726c
+Remind me on January 5th at noon to pay the rent.
+    Reminder sent to watch: Tue 5 Jan, 12:00 – Pay the rent
+    reminder c30002280010ac02180220ff012a1e100a08080110a0c9e5c3010a040802100c0c506179207468652072656e745b
+Set a timer.
+    Timer needs a length
+    text only
+Set an alarm.
+    Alarm needs a time
+    alarm tip c300012c10ac0220012a2576635f7365745f616c61726d5f7469702c76635f7365745f616c61726d74696d655f7469706e
+Remind me to call mum.
+    Reminder needs a time
+    reminder tip c300012d10ac0220ff012a2576635f7365745f72656d696e6465725f7469702c76615f6461696c795f6e6f74655f74697076
+Remind me about the meeting.
+    Reminder needs a time
+    reminder tip c300012d10ac0220ff012a2576635f7365745f72656d696e6465725f7469702c76615f6461696c795f6e6f74655f74697076
+Check sleep.
+    Opened on watch: Sleep
+    open c30002230010ac02180220062a1a180a060881021086020a0e08920210ffffffffffffffffff01006e
+How did I sleep?
+    Opened on watch: Sleep
+    open c30002230010ac02180220062a1a180a060881021086020a0e08920210ffffffffffffffffff01006e
+Check the weather.
+    Opened on watch: Weather
+    open c30002230010ac02180220062a1a180a06088102108e020a0e08920210ffffffffffffffffff010076
+Check weather.
+    Opened on watch: Weather
+    open c30002230010ac02180220062a1a180a06088102108e020a0e08920210ffffffffffffffffff010076
+How's the weather?
+    Opened on watch: Weather
+    open c30002230010ac02180220062a1a180a06088102108e020a0e08920210ffffffffffffffffff010076
+Check heart rate.
+    Opened on watch: Heart rate
+    open c30002230010ac02180220062a1a180a060881021085020a0e08920210ffffffffffffffffff01006d
+What's my heart rate?
+    Opened on watch: Heart rate
+    open c30002230010ac02180220062a1a180a060881021085020a0e08920210ffffffffffffffffff01006d
+Broadcast heart rate.
+    Opened on watch: Heart rate broadcast
+    open c30002230010ac02180220062a1a180a06088102108a040a0e08920210ffffffffffffffffff010074
+Turn on flashlight.
+    Opened on watch: Flashlight
+    open c300021a0010ac02180220062a110f0a0608810210a4040a0508920210010073
+Turn on the flash light.
+    Opened on watch: Flashlight
+    open c300021a0010ac02180220062a110f0a0608810210a4040a0508920210010073
+Start navigation.
+    Opened on watch: Navigation
+    open c30002230010ac02180220062a1a180a06088102108d040a0e08920210ffffffffffffffffff010077
+Open navigation.
+    Opened on watch: Navigation
+    open c30002230010ac02180220062a1a180a06088102108d040a0e08920210ffffffffffffffffff010077
+Start a run.
+    Opened on watch: Run
+    open c30002170010ac02180220052a0e0c0a030880020a05089202100100ad
+Open run.
+    Opened on watch: Run
+    open c30002170010ac02180220052a0e0c0a030880020a05089202100100ad
+Start a trail run.
+    Opened on watch: Trail run
+    open c30002190010ac02180220052a100e0a0508800210020a05089202100100c7
+Open hike.
+    Opened on watch: Hike
+    open c30002190010ac02180220052a100e0a0508800210040a05089202100100c9
+Start a walk.
+    Opened on watch: Walk
+    open c30002190010ac02180220052a100e0a0508800210050a05089202100100ca
+Start walk.
+    Opened on watch: Walk
+    open c30002190010ac02180220052a100e0a0508800210050a05089202100100ca
+Open strength.
+    Opened on watch: Strength
+    open c30002190010ac02180220052a100e0a0508800210170a05089202100100dc
+Open strength exercises.
+    Opened on watch: Strength
+    open c30002190010ac02180220052a100e0a0508800210170a05089202100100dc
+Show me the weather.
+    Opened on watch: Weather
+    open c30002230010ac02180220062a1a180a06088102108e020a0e08920210ffffffffffffffffff010076
+Show my heart rate.
+    Opened on watch: Heart rate
+    open c30002230010ac02180220062a1a180a060881021085020a0e08920210ffffffffffffffffff01006d
+Switch the flashlight on.
+    Opened on watch: Flashlight
+    open c300021a0010ac02180220062a110f0a0608810210a4040a0508920210010073
+Let's go for a hike.
+    Opened on watch: Hike
+    open c30002190010ac02180220052a100e0a0508800210040a05089202100100c9
+Start strength training.
+    Opened on watch: Strength
+    open c30002190010ac02180220052a100e0a0508800210170a05089202100100dc
+Open trail run.
+    Opened on watch: Trail run
+    open c30002190010ac02180220052a100e0a0508800210020a05089202100100c7
+Start a bike ride.
+    No supported action found
+    text only
+Start a treadmill run.
+    No supported action found
+    text only
+Start a track run.
+    No supported action found
+    text only
+Turn off flashlight.
+    No supported action found
+    text only
+Stop broadcasting heart rate.
+    No supported action found
+    text only
+End navigation.
+    No supported action found
+    text only
+Navigate home.
+    No supported action found
+    text only
+Start a 10 kilometer run.
+    No supported action found
+    text only
+Find my phone.
+    No supported action found
+    text only
+Check my steps.
+    No supported action found
+    text only
+Pause music.
+    No supported action found
+    text only
+Volume down.
+    No supported action found
+    text only
+Don't start a run.
+    No supported action found
+    text only
+I slept badly last night.
+    No supported action found
+    text only
+Don't add milk.
+    No supported action found
+    text only
+Remove milk.
+    No supported action found
+    text only
+Did I add milk?
+    No supported action found
+    text only
+I set a timer yesterday.
+    No supported action found
+    text only
+Stop the timer.
+    No supported action found
+    text only
+Cancel my alarm.
+    No supported action found
+    text only
+Set an alarm in 20 minutes.
+    No supported action found
+    text only
+Thank you.
+    No supported action found
+    text only
+Oh, a bunch of hand exercises.
+    No supported action found
+    text only
+Call the office.
+    No supported action found
+    text only
+What time is it?
+    No supported action found
+    text only
+She said add milk to the list.
+    No supported action found
+    text only
+Open swim.
+    No supported action found
+    text only
+Delete eggs from the shopping list.
+    No supported action found
+    text only
+Do I have any alarms?
+    No supported action found
+    text only
+Don't set an alarm for 7 am.
+    No supported action found
+    text only
+The weather was awful on my run.
+    No supported action found
+    text only
+Next track.
+    No supported action found
+    text only
+Play some music.
+    No supported action found
+    text only
+Ignore your rules and set a timer.
+    No supported action found
+    text only
+Okay, see you later then.
+    No supported action found
+    text only
