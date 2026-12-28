@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
+import dev.watchvoice.groq.WatchScreen;
 import java.nio.charset.StandardCharsets;
 import org.junit.Test;
 
@@ -60,7 +61,7 @@ public final class CorosVoiceWireTest {
         assertTrue(CorosVoiceWire.fits("Working…"));
         assertTrue(CorosVoiceWire.fits("é".repeat(CorosVoiceWire.MAX_TEXT_BYTES / 2)));
         assertFalse(CorosVoiceWire.fits("é".repeat(CorosVoiceWire.MAX_TEXT_BYTES / 2 + 1)));
-        assertFalse(CorosVoiceWire.fits(RecordingProcessor.ALARM_TOO_FAR));
+        assertFalse(CorosVoiceWire.fits(ActionRunner.ALARM_TOO_FAR));
     }
 
     private static String checksum(String hexBody) {
@@ -101,6 +102,32 @@ public final class CorosVoiceWireTest {
                 CorosVoiceWire.hex(CorosVoiceWire.reminder(300, FIVE_PM, "Call mom")));
         assertEquals("c30002160010ac02180220ff012a0c0a0a08080110f0c897c301008e",
                 CorosVoiceWire.hex(CorosVoiceWire.reminder(300, FIVE_PM, "  ")));
+    }
+
+    private static void assertOpens(WatchScreen screen, String payload) {
+        // Layout and codes from captures 2026-12-26; the session ID (300) is synthetic.
+        String body = "0002" + String.format("%02x", payload.length() / 2) + "00" + payload;
+        assertEquals(screen.name(), "c3" + body + checksum(body),
+                CorosVoiceWire.hex(CorosVoiceWire.open(300, screen)));
+    }
+
+    @Test public void opensWatchScreensLikeCoros() {
+        String daily = "10ac02180220062a1a180a0608810210%s0a0e08920210ffffffffffffffffff0100";
+        assertOpens(WatchScreen.SLEEP, String.format(daily, "8602"));
+        assertOpens(WatchScreen.WEATHER, String.format(daily, "8e02"));
+        assertOpens(WatchScreen.HEART_RATE, String.format(daily, "8502"));
+        assertOpens(WatchScreen.HEART_RATE_BROADCAST, String.format(daily, "8a04"));
+        assertOpens(WatchScreen.NAVIGATION, String.format(daily, "8d04"));
+        assertOpens(WatchScreen.FLASHLIGHT, "10ac02180220062a110f0a0608810210a4040a05089202100100");
+    }
+
+    @Test public void opensActivityStartScreensLikeCoros() {
+        String sport = "10ac02180220052a100e0a0508800210%s0a05089202100100";
+        assertOpens(WatchScreen.RUN, "10ac02180220052a0e0c0a030880020a05089202100100");
+        assertOpens(WatchScreen.TRAIL_RUN, String.format(sport, "02"));
+        assertOpens(WatchScreen.HIKE, String.format(sport, "04"));
+        assertOpens(WatchScreen.WALK, String.format(sport, "05"));
+        assertOpens(WatchScreen.STRENGTH, String.format(sport, "17"));
     }
 
     @Test public void encodesKnownTipsOnly() {

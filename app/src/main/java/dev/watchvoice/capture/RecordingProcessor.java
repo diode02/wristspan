@@ -17,12 +17,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
-import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.util.Locale;
+import java.time.Clock;
 import java.util.function.Consumer;
 import java.util.function.LongFunction;
 
@@ -110,9 +105,15 @@ final class RecordingProcessor {
                     else if (decision == null || decision.action == VoiceAction.NONE)
                         outcome = NO_ACTION;
                     else {
-                        Performed performed = perform(decision, output, progress);
-                        outcome = performed.outcome;
-                        performedAction = performed.action;
+                        ActionRunner.Performed performed =
+                                new ActionRunner(
+                                                items -> ShoppingStore.addAll(
+                                                        context, items, output.getName()),
+                                                Clock.systemDefaultZone(),
+                                                log)
+                                        .run(decision, progress);
+                        outcome = performed.outcome();
+                        performedAction = performed.action();
                     }
                     SpeechEngine.lastAction = outcome;
                     saveSpeech(output, result, decision, performedAction, outcome, routeError);
@@ -156,100 +157,12 @@ final class RecordingProcessor {
         }
     }
 
-    /** What an action did: the outcome shown in the app, and the action ID if it ran. */
-    private static final String NO_ACTION = "No supported action found";
+    static final String NO_ACTION = "No supported action found";
     private static final String NO_SPEECH = "No speech recognized";
 
     /** Whether this outcome means there was no command to act on. */
     static boolean nothingDone(String outcome) {
         return NO_ACTION.equals(outcome) || NO_SPEECH.equals(outcome);
-    }
-
-    private record Performed(String action, String outcome) {}
-
-    static final String ALARM_TOO_FAR =
-            "Alarm not set: the watch only takes one-off alarms for the next 24 hours. Say it the"
-                    + " day before, or ask for a repeating alarm";
-
-    /** Runs a validated decision. Called under the file lock; watch writes are only queued. */
-    private Performed perform(VoiceAction.Decision decision, File output, Progress progress) {
-        switch (decision.action) {
-            case SHOPPING_ADD:
-                try {
-                    List<String> added =
-                            ShoppingStore.addAll(context, decision.items, output.getName());
-                    return added.isEmpty()
-                            ? new Performed(null, "Already on your shopping list")
-                            : new Performed(
-                                    RecordingLinks.SHOPPING_ADD,
-                                    "Added: " + String.join(", ", added));
-                } catch (Exception e) {
-                    log.accept("Shopping save failed: " + e.getClass().getSimpleName());
-                    return new Performed(null, "Could not add shopping items; transcript saved");
-                }
-            case TIMER_START: {
-                int seconds = decision.seconds;
-                return progress.answer("timer", s -> CorosVoiceWire.timer(s, seconds))
-                        ? new Performed(
-                                decision.action.id,
-                                "Timer on watch: " + VoiceAction.duration(seconds))
-                        : new Performed(null, "Timer not sent to the watch");
-            }
-            case ALARM_SET: {
-                if (decision.wrongDay)
-                    // The watch only takes a one-off alarm for the next time its clock shows it,
-                    // and turns anything later into a reminder. Say so instead of guessing.
-                    return new Performed(null, ALARM_TOO_FAR);
-                Instant at = decision.at.atZone(ZoneId.systemDefault()).toInstant();
-                int repeat = decision.repeatDays;
-                String label =
-                        repeat == 0
-                                ? when(decision.at)
-                                : decision.at.format(DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT))
-                                        + " " + VoiceAction.repeatLabel(repeat);
-                return progress.answer("alarm", s -> CorosVoiceWire.alarm(s, at, repeat))
-                        ? new Performed(decision.action.id, "Alarm sent to watch: " + label)
-                        : new Performed(null, "Alarm not sent to the watch");
-            }
-            case REMINDER_SET: {
-                if (!decision.at.isAfter(LocalDateTime.now())) {
-                    tip(progress, VoiceAction.REMINDER_SET);
-                    return new Performed(null, "Reminder time has already passed");
-                }
-                Instant at = decision.at.atZone(ZoneId.systemDefault()).toInstant();
-                String note = decision.note;
-                String label = when(decision.at) + (note.isEmpty() ? "" : " – " + note);
-                return progress.answer("reminder", s -> CorosVoiceWire.reminder(s, at, note))
-                        ? new Performed(decision.action.id, "Reminder sent to watch: " + label)
-                        : new Performed(null, "Reminder not sent to the watch");
-            }
-            case MISSING_TIME:
-                tip(progress, decision.missing);
-                return new Performed(
-                        null,
-                        decision.missing == VoiceAction.TIMER_START
-                                ? "Timer needs a length"
-                                : decision.missing == VoiceAction.ALARM_SET
-                                        ? "Alarm needs a time"
-                                        : "Reminder needs a time");
-            default:
-                return new Performed(null, NO_ACTION);
-        }
-    }
-
-    /** Shows the watch's own "say a time" help for alarms and reminders. */
-    private static void tip(Progress progress, VoiceAction missing) {
-        if (missing == VoiceAction.ALARM_SET)
-            progress.answer("alarm tip", s -> CorosVoiceWire.tip(
-                    s, CorosVoiceWire.INTENT_ALARM, CorosVoiceWire.TIP_ALARM_TIME));
-        else if (missing == VoiceAction.REMINDER_SET)
-            progress.answer("reminder tip", s -> CorosVoiceWire.tip(
-                    s, CorosVoiceWire.INTENT_REMINDER, CorosVoiceWire.TIP_REMINDER_TIME));
-    }
-
-    /** "Mon 21 Dec, 17:00" in the phone's language. */
-    private static String when(LocalDateTime at) {
-        return at.format(DateTimeFormatter.ofPattern("EEE d MMM, HH:mm", Locale.getDefault()));
     }
 
     private static void saveSpeech(

@@ -59,6 +59,7 @@ dependencies {
     implementation("dev.rikka.shizuku:api:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")
     testImplementation("junit:junit:4.13.2")
-    // Android supplies org.json at runtime; this implements it for JVM-only tests.
-    testImplementation("org.json:json:20250517")
+    // org.json based on Android's version, for JVM tests. It keeps key order, so tests build the same request
+    // text as the phone.
+    testImplementation("com.tdunning:json:1.8")
 }

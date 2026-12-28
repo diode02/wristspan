@@ -1,5 +1,7 @@
 package dev.watchvoice.capture;
 
+import dev.watchvoice.groq.WatchScreen;
+
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -11,8 +13,10 @@ final class CorosVoiceWire {
     static final UUID REPLY = UUID.fromString("92a5f7a4-5e4b-4133-a06c-8010132eb798");
     static final int STATE_TEXT = 3, STATE_DONE = 4, STATE_RESULT = 2;
     static final int INTENT_ALARM = 1, INTENT_TIMER = 13, INTENT_REMINDER = 255;
+    static final int INTENT_OPEN_SPORT = 5, INTENT_OPEN_DAILY = 6;
     static final int SLOT_TIME = 1, SLOT_NOTE = 2, SLOT_WEEK_REPEAT = 259;
     static final int SLOT_TIMER_DURATION = 271;
+    static final int SLOT_SPORT = 256, SLOT_DAILY = 257, SLOT_SETTING_VALUE = 274;
     /** The watch's own "how to say an alarm or reminder time" help screens. */
     static final String TIP_ALARM_TIME = "vc_set_alarm_tip,vc_set_alarmtime_tip";
     static final String TIP_REMINDER_TIME = "vc_set_reminder_tip,va_daily_note_tip";
@@ -38,6 +42,36 @@ final class CorosVoiceWire {
         if (seconds < 1 || seconds > MAX_TIMER_SECONDS)
             throw new IllegalArgumentException("Timer out of range");
         return result(session, INTENT_TIMER, new long[][] {{SLOT_TIMER_DURATION, seconds}}, "");
+    }
+
+    /** Opens a watch screen, tool or activity start screen. It does not start the activity. */
+    static byte[] open(long session, WatchScreen screen) {
+        return switch (screen) {
+            case SLEEP -> daily(session, 262, -1);
+            case WEATHER -> daily(session, 270, -1);
+            case HEART_RATE -> daily(session, 261, -1);
+            case HEART_RATE_BROADCAST -> daily(session, 522, -1);
+            case FLASHLIGHT -> daily(session, 548, 1);
+            case NAVIGATION -> daily(session, 525, -1);
+            case RUN -> sport(session, 0);
+            case TRAIL_RUN -> sport(session, 2);
+            case HIKE -> sport(session, 4);
+            case WALK -> sport(session, 5);
+            case STRENGTH -> sport(session, 23);
+        };
+    }
+
+    /** COROS sends setting value -1 to open a screen and 1 to switch a tool on. */
+    private static byte[] daily(long session, int type, int value) {
+        return result(session, INTENT_OPEN_DAILY,
+                new long[][] {{SLOT_DAILY, type}, {SLOT_SETTING_VALUE, value}}, "");
+    }
+
+    /** COROS leaves out the value of sport 0 (run). */
+    private static byte[] sport(long session, int type) {
+        long[] sport = type == 0 ? new long[] {SLOT_SPORT} : new long[] {SLOT_SPORT, type};
+        return result(session, INTENT_OPEN_SPORT,
+                new long[][] {sport, {SLOT_SETTING_VALUE, 1}}, "");
     }
 
     /** Sets a one-off watch alarm. The watch shows it with a short countdown to cancel. */
@@ -203,9 +237,9 @@ final class CorosVoiceWire {
         return b;
     }
 
+    /** Protobuf varint. A negative value takes ten bytes, as in COROS's own frames. */
     private static void varint(ByteArrayOutputStream out, long value) {
-        if (value < 0) throw new IllegalArgumentException("Negative varint");
-        while (value >= 0x80) {
+        while ((value & ~0x7fL) != 0) {
             out.write((int) (value & 0x7f) | 0x80);
             value >>>= 7;
         }

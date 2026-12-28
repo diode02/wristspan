@@ -6,6 +6,14 @@ WristSpan is in beta. Versions before 0.20 are listed on the [releases page](htt
 
 ## [Unreleased]
 
+### Added
+
+- **Open watch screens by voice.** With voice takeover on, "Check sleep", "Check the weather", "Check heart rate", "Broadcast heart rate", "Turn on flashlight" and "Start navigation" open that screen on the watch. "Start a run", "Start a trail run", "Open hike", "Start a walk" and "Open strength" open the activity's start screen.
+
+### Fixed
+
+- Repeating what someone said ("She said add milk") or talking about the past ("I set a timer yesterday") could be taken as a command. WristSpan now ignores these more reliably.
+
 ## [0.25] - 2026-12-26
 
 ### Added
