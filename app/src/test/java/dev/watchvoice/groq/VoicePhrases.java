@@ -23,11 +23,15 @@ public final class VoicePhrases {
         final JSONObject expect;
         /** Kept out of the prompt's examples, to show how the model does on new wording. */
         final boolean heldOut;
+        /** Part of the short list for a quick check. */
+        final boolean key;
 
         Phrase(JSONObject json) throws JSONException {
             say = json.getString("say");
             expect = json.getJSONObject("expect");
-            heldOut = json.has("tags") && json.getJSONArray("tags").toString().contains("heldout");
+            String tags = json.has("tags") ? json.getJSONArray("tags").toString() : "";
+            heldOut = tags.contains("\"heldout\"");
+            key = tags.contains("\"key\"");
         }
 
         public VoiceAction.Decision decision() throws JSONException {
