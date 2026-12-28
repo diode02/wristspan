@@ -54,7 +54,8 @@ To add or change a voice command:
 2. Add phrases to `voice-commands.json`: several that should work, some near-misses that should do nothing, and a few tagged `heldout`.
 3. Change the code or the prompt, then run the normal checks and `scripts/voice-eval.sh local`. Compare the score with the one before your change.
 4. Try it once on the watch.
-5. Before a release, run the full list on Groq, which is what the app uses.
+5. When the prompt is settled, run the 25 key phrases on Groq, which is what the app uses: `scripts/voice-eval.sh --key`.
+6. Before a release, run `scripts/voice-eval.sh` until it reports nothing left to test and no wrong phrase.
 
 `app/src/test/resources/voice-commands.json` lists phrases and the decision each should lead to. Add a phrase there whenever a command goes wrong, reworded if it contains anything personal. The clock in these tests is Monday 2026-12-21 14:05. Two tests use the list:
 
@@ -68,7 +69,15 @@ To add or change a voice command:
 
 The script starts the model, listens on this computer only, and stops it when the test ends. The model needs about 14 GB of free memory.
 
-Run the evaluation after changing the prompt, the actions or the model. `VOICE_EVAL_REPEAT=3` asks each phrase three times, because models don't always answer the same way. `VOICE_EVAL_THREADS=1` suits a free plan. Groq's limits are per organization, so a free-plan key from the same organization as the app's key uses up the app's daily allowance.
+Run the evaluation after changing the prompt, the actions or the model. `VOICE_EVAL_REPEAT=3` asks each phrase three times, because models don't always answer the same way. Groq's limits are per organization, so a key from the same organization as the app's key uses up the app's daily allowance.
+
+Each answer is saved in the gitignored folder `local/voice-eval`, so running the same command again continues instead of starting over:
+
+- An answer counts only for the exact request that produced it. Changing the prompt, the schema or the model makes every phrase run again, because one sentence can affect any command. Adding phrases runs only the new ones, and correcting an expected result sends nothing. `VOICE_EVAL_FRESH=1` ignores saved answers.
+- Phrases that failed before run first, then new ones, then the rest.
+- On Groq a run stops after 3 new failures (`VOICE_EVAL_MAX_FAILURES`, 0 for no limit) or when 5 requests are left for the day (`VOICE_EVAL_RESERVE`), and says when enough will be back. The free plan's 100 requests a day refill gradually, about one every 15 minutes.
+
+Settle the prompt with `local` first, since each change restarts the list on Groq. Add a phrase only if it tests something the list doesn't cover yet.
 
 A phrase can fail on your computer and pass on Groq; on 2026-12-28 two did. Judge such a phrase by Groq, and don't change what the list expects just to make a run pass.
 

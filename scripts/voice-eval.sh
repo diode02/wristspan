@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # Sends the phrase list to a real AI model and reports what it got wrong.
-# Usage: scripts/voice-eval.sh [models from voice-models.json, comma-separated] [only phrases matching this regex]
+# Usage: scripts/voice-eval.sh [--key] [models from voice-models.json, comma-separated] [only phrases matching this regex]
+# With --key first, only the 25 key phrases. Answers are remembered in local/voice-eval, so run it
+# again to continue. VOICE_EVAL_FRESH=1 asks everything again.
 # "local" runs the app's model on this Mac with llama.cpp and stops it afterwards.
 # The Groq key comes from GROQ_EVAL_KEY, or from the gitignored file local/keys/groq-eval.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+if [[ "${1:-}" == --key ]]; then export VOICE_EVAL_KEY_PHRASES=1; shift; fi
 export VOICE_EVAL_MODEL="${1:-groq-20b}" VOICE_EVAL_ONLY="${2:-}"
 if [[ -z "${GROQ_EVAL_KEY:-}" && -f local/keys/groq-eval ]]; then
   GROQ_EVAL_KEY="$(tr -d '[:space:]' < local/keys/groq-eval)"
@@ -33,6 +36,8 @@ if [[ ",$VOICE_EVAL_MODEL," == *,local,* ]]; then
     sleep 1
   done
   export VOICE_EVAL_THREADS="${VOICE_EVAL_THREADS:-2}"
+  # Nothing to save on this computer, so show every failure.
+  export VOICE_EVAL_MAX_FAILURES="${VOICE_EVAL_MAX_FAILURES:-0}"
 fi
 status=0
 ./gradlew --no-daemon -q :app:testDebugUnitTest --rerun --tests 'dev.watchvoice.groq.VoiceModelEval' || status=$?
