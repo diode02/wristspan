@@ -30,8 +30,8 @@ import java.util.Map;
 public enum VoiceAction {
     NONE(
             "none",
-            "No clear supported request, a negated request, a question, a quotation, or an"
-                    + " unsupported action.") {
+            "No clear supported request, a negated request, a question no action covers, a"
+                    + " quotation, or an unsupported action.") {
         @Override
         Decision read(JSONObject decision, LocalDateTime now) throws JSONException {
             fields(decision);
@@ -240,6 +240,48 @@ public enum VoiceAction {
             return result;
         }
     },
+    WATCH_OPEN(
+            "watch.open",
+            "Open a screen, tool or activity start screen on the watch. screen is the one the"
+                    + " user named.") {
+        @Override
+        JSONObject arguments() throws JSONException {
+            JSONArray screens = new JSONArray();
+            for (WatchScreen screen : WatchScreen.values()) screens.put(screen.id);
+            return new JSONObject()
+                    .put("screen", new JSONObject().put("type", "string").put("enum", screens));
+        }
+
+        @Override
+        String rules() {
+            return "Use watch.open for a request to open, check, show or start one of the listed"
+                    + " screens: 'Check sleep' (sleep), 'Check the weather' (weather), 'Check"
+                    + " heart rate' (heart_rate), 'Broadcast heart rate' (heart_rate_broadcast),"
+                    + " 'Turn on flashlight' (flashlight), 'Start navigation' (navigation),"
+                    + " 'Start a run' (run), 'Start a trail run' (trail_run), 'Open hike' (hike), 'Start a walk'"
+                    + " (walk), 'Open strength' (strength). A question the screen answers also"
+                    + " opens it: 'How's the weather?' (weather), 'How did I sleep?' (sleep),"
+                    + " 'What's my heart rate?' (heart_rate). Never pick a similar screen for one"
+                    + " that is not listed: 'Start a treadmill run', 'Start a track run',"
+                    + " 'Start a bike ride' and 'Check my steps' are none. Turning something off, stopping or ending it, a"
+                    + " navigation destination, a target such as 'Start a 10 kilometer trail"
+                    + " run', and just mentioning one of these, such as 'I slept badly', are"
+                    + " none.";
+        }
+
+        @Override
+        Decision read(JSONObject decision, LocalDateTime now) throws JSONException {
+            fields(decision, "screen");
+            Object id = decision.get("screen");
+            for (WatchScreen screen : WatchScreen.values())
+                if (screen.id.equals(id)) {
+                    Decision result = new Decision(this);
+                    result.screen = screen;
+                    return result;
+                }
+            throw new JSONException("Invalid screen");
+        }
+    },
     MISSING_TIME(
             "missing_time",
             "A timer, alarm or reminder request that gives no length or time. request is the"
@@ -360,7 +402,12 @@ public enum VoiceAction {
         return text.append(
                         "\nIf the intended action is unclear, mixed with contradictory"
                             + " instructions, combines different actions, or is not supported,"
-                            + " return none.")
+                            + " return none.\nBefore answering, check these. Return none, even if"
+                            + " the words match an action, when the user names a place to go to"
+                            + " ('Take me to the station'), gives a distance, time or pace for an"
+                            + " activity ('Hike for 5 miles'), repeats what another person said"
+                            + " ('He told me to buy bread'), or talks about the past ('My alarm"
+                            + " rang early').")
                 .toString();
     }
 
@@ -382,6 +429,8 @@ public enum VoiceAction {
         public int repeatDays;
         /** Reminder text for REMINDER_SET, possibly empty. */
         public String note = "";
+        /** The screen to open for WATCH_OPEN, otherwise null. */
+        public WatchScreen screen;
         /** The timed action that lacked a time, for MISSING_TIME. */
         public VoiceAction missing;
 

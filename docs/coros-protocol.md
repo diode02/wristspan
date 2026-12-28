@@ -79,8 +79,13 @@ c3 00 02 12 00  10 ac02  18 02  20 0d  2a 09  07 0a05 088f02 1078 00  83
 | Timer | 13 | 271 `timer_duration` in seconds |
 | Alarm | 1 | 1 `time`, 259 `week_repeat`: a day mask, Monday = bit 0 … Sunday = bit 6, with no value for a one-off alarm |
 | Reminder | 255 | 1 `time`, 2 `note` (text) |
+| Open screen or tool | 6 | 257 `daily_type`, 274 `sys_setting_value`: -1 (a ten-byte varint) opens a screen, 1 switches a tool on |
+| Open activity | 5 | 256 `sport_cmd`, 274 = 1. Opens the start screen only |
+| Media control | 9 | 9 = 1 pause, 9 = 3 next track. Controls the watch's own player, not the phone; WristSpan does not send it |
 
-Times are seconds since 2014-01-01 00:00 UTC. For alarms and reminders the watch shows a confirmation screen. WristSpan implements all three; its encoders reproduce the captured COROS frames byte for byte (see `CorosVoiceWireTest`). A reminder note is sent as text after the slot list, with slot 2 holding its byte length; with no note only slot 1 is sent.
+Codes seen in slot 257: 261 heart rate, 262 sleep, 270 weather, 522 heart rate broadcast, 525 navigation, 538 find my phone, 548 flashlight (with 274 = 1). In slot 256: 0 run (sent with no value), 2 trail run, 4 hike, 5 walk, 23 strength. For find my phone, the watch then sends `04 00 00 00` on handle 0x19 and expects the phone app to ring, so WristSpan does not send that code.
+
+Times are seconds since 2014-01-01 00:00 UTC. For alarms and reminders the watch shows a confirmation screen. WristSpan implements these three and the two open intents; its encoders reproduce the captured COROS frames byte for byte (see `CorosVoiceWireTest`). A reminder note is sent as text after the slot list, with slot 2 holding its byte length; with no note only slot 1 is sent.
 
 For alarms, COROS sends the next ring time in slot 1. A repeating alarm carries its days in slot 259: "every weekday" was `0x1f`, "every Saturday" `0x20` and "every Saturday and Sunday" `0x60`, each with the next matching day as its time. A one-off alarm on a later day ("Set an alarm for Friday at 7") is sent the same way, with that day's time and no repeat value, but the watch then sets a reminder instead of an alarm: a one-off watch alarm can only be for the next time the clock shows it. WristSpan therefore sends no alarm for such a request.
 

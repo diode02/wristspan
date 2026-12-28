@@ -41,6 +41,8 @@ public final class GroqActionsTest {
     public void verifiesExpectedBehavior() throws Exception {
         String raw = "Shopping, add oat milk and 2 bananas.";
         JSONObject request = GroqActions.request(raw, NOW);
+        // Model evaluations must send the request as the phone does, in the same order.
+        check(request.toString().startsWith("{\"model\":"), "request keeps its key order");
         check(request.getString("model").equals("openai/gpt-oss-20b"), "expected model");
         check(request.getInt("temperature") == 0, "repeatable decisions");
         JSONArray messages = request.getJSONArray("messages");
@@ -62,7 +64,7 @@ public final class GroqActionsTest {
                         .getJSONObject("properties")
                         .getJSONObject("decision")
                         .getJSONArray("anyOf");
-        check(variants.length() == VoiceAction.values().length && variants.length() == 6, "only supported options");
+        check(variants.length() == VoiceAction.values().length && variants.length() == 7, "only supported options");
         String add =
                 "{\"decision\":{\"action\":\"shopping.add\",\"items\":[\" oat milk \",\"2"
                         + " bananas\",\"OAT MILK\"]}}";
